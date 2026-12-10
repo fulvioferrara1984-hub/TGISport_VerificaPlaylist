@@ -12,7 +12,7 @@
   const { k } = dip('nomi');
 
   const ORDINE = ['First row', 'Second row', 'Statics', 'Zone'];
-  const FUSI = ['Statics', 'Zone']; // in uno slot, le zone con lo stesso brand atteso formano un solo gruppo
+  const FUSI = ['Statics', 'Zone']; // in uno slot, le zone con lo stesso brand (o animazione del Vault) atteso formano un solo gruppo
   const perId = (a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'en', { numeric: true }));
 
   // Zone del Vault con lo stesso file in tutto il feed (usate in almeno 2 slot): non cambiano durante la partita, come gli statici.
@@ -27,7 +27,8 @@
     return new Set([...uso].filter(([, u]) => u.file.size === 1 && u.slot.size >= 2).map(([chiave]) => chiave));
   }
 
-  // animazioni: voci del motore { feed, segmento, slot, id, gruppo, colonna, atteso, nota, zone: [{ zona, file }] }.
+  // animazioni: voci del motore { feed, segmento, slot, id, gruppo, colonna, atteso, nota, zone: [{ zona, file }] };
+  // nel Vault anche partner e piuAnimazioni (per la parola della lettura automatica), che passano al gruppo.
   // Prima schermata (tipo 'statici'): gli asset che non cambiano durante la partita (statici dell'Hub, zone fisse del Vault),
   // ognuno una volta sola. Poi una schermata (tipo 'slot') per ogni slot diverso, con le sole file / zone che cambiano.
   // Uno slot è feed + segmento + posizione nel pacchetto (mai l'ID, che nell'Excel può partire da un altro numero).
@@ -57,7 +58,10 @@
       s.voci.forEach((v, i) => {
         const fisso = statica(v);
         const chiaveLocale = FUSI.includes(v.gruppo) ? `${v.gruppo}|${fisso}|${k(v.atteso)}|${v.nota}` : `#${i}`;
-        if (!locali.has(chiaveLocale)) locali.set(chiaveLocale, { gruppo: v.gruppo, statico: fisso, atteso: v.atteso, nota: v.nota, zone: [], usi: [] });
+        if (!locali.has(chiaveLocale)) {
+          locali.set(chiaveLocale, { gruppo: v.gruppo, statico: fisso, atteso: v.atteso, nota: v.nota, zone: [], usi: [],
+            ...(v.partner === undefined ? {} : { partner: v.partner, piuAnimazioni: v.piuAnimazioni }) });
+        }
         const l = locali.get(chiaveLocale);
         v.zone.forEach((z) => {
           l.zone.push(z);
@@ -66,7 +70,10 @@
       });
       const qui = [...locali.values()].map((l) => {
         const chiave = [l.gruppo, l.statico ? 'fisso' : '', k(l.atteso), l.nota, l.zone.map((z) => `${z.zona}=${z.file}`).sort().join(',')].join('\u0001');
-        if (!gruppi.has(chiave)) gruppi.set(chiave, { chiave, gruppo: l.gruppo, statico: l.statico, atteso: l.atteso, nota: l.nota, zone: l.zone, usi: [] });
+        if (!gruppi.has(chiave)) {
+          gruppi.set(chiave, { chiave, gruppo: l.gruppo, statico: l.statico, atteso: l.atteso, nota: l.nota, zone: l.zone, usi: [],
+            ...(l.partner === undefined ? {} : { partner: l.partner, piuAnimazioni: l.piuAnimazioni }) });
+        }
         const g = gruppi.get(chiave);
         g.usi.push(...l.usi);
         return g;

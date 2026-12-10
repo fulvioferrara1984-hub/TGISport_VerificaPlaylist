@@ -56,7 +56,7 @@
     return el('div', {},
       el('h2', {}, 'Visual check', el('span', { class: 'visivo-esito' })),
       el('p', { class: 'nota' }, 'First the static assets, which stay the same for the whole match, then each slot with its LED rows: watch them next to the brand the Excel asks for and mark each group Correct or Wrong. Wrong groups are added to the results as errors. The files never leave this browser.'),
-      el('p', { class: 'nota' }, 'Meanwhile the page reads the brand names written in the animations: when it reads the brand the Excel asks for in every file of a group, the group is marked Correct by itself (read automatically). It confirms the brand, not its version, and you can still change it.'),
+      el('p', { class: 'nota' }, 'Meanwhile the page reads the brand names written in the animations: when it reads the brand the Excel asks for in every file of a group, the group is marked Correct by itself (read automatically). It confirms the brand, not its version (in the Vault, when a Partner has more than one animation, it looks for the animation itself), and you can still change it.'),
       el('div', { class: 'visivo-riga' },
         el('span', { class: 'visivo-avanzamento' }, t.avanzamento),
         bottone(t.bottone, 'primario visivo-apri', () => apri(ultimo, alCambio))),
@@ -218,7 +218,7 @@
       auto.hidden = !(r && r.auto);
       auto.textContent = r && r.auto ? `Read automatically · ${r.auto}` : '';
       const squadre = stato.ultimo.squadre || [];
-      const parola = PC.letturaAutomatica.parolaMarchio(g.atteso, squadre);
+      const parola = PC.letturaAutomatica.parolaGruppo(g, squadre);
       const zone = PC.letturaAutomatica.zoneLette(g, stato.ultimo.letture || new Map(), squadre);
       lette.forEach((n, i) => { n.hidden = !zone[i] || Boolean(r && r.auto); n.textContent = zone[i] ? `${parola} read` : ''; });
       avanz.textContent = testoTestata();

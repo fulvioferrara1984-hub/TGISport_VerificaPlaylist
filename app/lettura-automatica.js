@@ -35,6 +35,17 @@
     return candidate.length ? candidate.reduce((a, b) => (b.length > a.length ? b : a)) : null;
   }
 
+  // Parola da cercare per un gruppo del visual check. Nel Vault il nome atteso è l'animazione (es. Alfa_C3_Lampo) e il gruppo ha il
+  // Partner: se il Partner ha una sola animazione nell'Excel basta il Partner; se ne ha più di una, la parola dell'animazione
+  // senza quelle del Partner e senza il codice della campagna (C1, C12…), così un'altra animazione dello stesso Partner
+  // non risulta letta; se l'animazione ha solo parole generiche, il Partner. Senza Partner (Hub), la parola del nome atteso.
+  function parolaGruppo(g, squadre = []) {
+    const partner = String(g.partner || '').trim();
+    if (!partner) return parolaMarchio(g.atteso, squadre);
+    const animazione = g.piuAnimazioni ? parolaMarchio(String(g.atteso).replace(/(^|_)C\d+(?=_|$)/gi, '$1'), [...squadre, partner]) : null;
+    return animazione || parolaMarchio(partner, squadre);
+  }
+
   // Testo letto → parole di almeno 3 lettere o cifre.
   const parole = (testo) => pezzi(testo).filter((p) => p.length >= 3);
 
@@ -56,7 +67,7 @@
   function daLeggere(lista, risposte, squadre = []) {
     const out = new Map();
     for (const g of gruppiUnici(lista)) {
-      const p = risposte.has(g.chiave) ? null : parolaMarchio(g.atteso, squadre);
+      const p = risposte.has(g.chiave) ? null : parolaGruppo(g, squadre);
       if (!p) continue;
       g.zone.forEach((z) => {
         if (!out.has(z.file)) out.set(z.file, new Set());
@@ -68,7 +79,7 @@
 
   // letture: Map(file → Set delle parole trovate nel file). Per ogni zona del gruppo: il suo file mostra la parola?
   function zoneLette(g, letture, squadre = []) {
-    const p = parolaMarchio(g.atteso, squadre);
+    const p = parolaGruppo(g, squadre);
     return g.zone.map((z) => Boolean(p && letture.has(z.file) && letture.get(z.file).has(p)));
   }
 
@@ -78,7 +89,7 @@
     let nuove = 0;
     for (const g of gruppiUnici(lista)) {
       if (risposte.has(g.chiave) || !g.zone.length) continue;
-      const p = parolaMarchio(g.atteso, squadre);
+      const p = parolaGruppo(g, squadre);
       if (!p || !zoneLette(g, letture, squadre).every(Boolean)) continue;
       risposte.set(g.chiave, { esito: 'correct', nota: '', auto: p });
       nuove++;
@@ -86,5 +97,5 @@
     return nuove;
   }
 
-  return { NOME: 'letturaAutomatica', parolaMarchio, parole, trovata, daLeggere, zoneLette, applica };
+  return { NOME: 'letturaAutomatica', parolaMarchio, parolaGruppo, parole, trovata, daLeggere, zoneLette, applica };
 });

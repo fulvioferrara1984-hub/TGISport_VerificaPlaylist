@@ -18,6 +18,15 @@
   const senzaEstensione = (f) => String(f).replace(/\.[a-z0-9]{2,4}$/i, '');
   const VARIANTE = ' (package variant)';
 
+  // Nome dell'animazione dal File Name dell'Excel (es. Alfa_C3_Lampo_VBR_-_Beta_Left.mov → Alfa_C3_Lampo): senza estensione,
+  // senza "_VBR_-_<squadra>_<lato>" e senza il lato in fondo (_LS, _RS, _Left…), così sinistra e destra hanno lo stesso nome.
+  function nomeAnimazione(file) {
+    let n = senzaEstensione(String(file).trim());
+    const squadra = n.search(/_VBR_-_/i);
+    if (squadra > 0) n = n.slice(0, squadra);
+    return n.replace(/_(LS|RS|Left-Right|Left|Right|Center|Centre)$/i, '') || n;
+  }
+
   // "Alfa v Beta" / "Alfa vs Beta" → ['Alfa', 'Beta']
   function squadre(partita) {
     const parti = String(partita || '').split(/\s+vs?\.?\s+/i).map((x) => x.trim()).filter(Boolean);
@@ -29,7 +38,7 @@
   // quelle fasi, il pre-match "Not Applicable" con contenuti e l'ultimo slot con un'altra durata sono avvisi, non errori.
   function verificaVault(excel, zip) {
     const esiti = [];
-    const animazioni = []; // zone con il loro asset e il Partner atteso, per il visual check: non cambiano gli esiti
+    const animazioni = []; // zone con il loro asset e l'animazione attesa, per il visual check: non cambiano gli esiti
     let celle = 0;
     let cella = null;
     const nota = (tipo, feed, segmento, id, colonna, zona, atteso, trovato) =>
@@ -84,8 +93,8 @@
               continue;
             }
             const a = assets[0];
-            animazioni.push({ feed, segmento: nomeFase, slot: r.slotFase - 1, id, gruppo: 'Zone', colonna: colFile, atteso: String(atteso.partner || '').trim() || String(atteso.file).trim(),
-              nota: '', zone: [{ zona: z.nome, file: a.file }] });
+            animazioni.push({ feed, segmento: nomeFase, slot: r.slotFase - 1, id, gruppo: 'Zone', colonna: colFile, atteso: nomeAnimazione(atteso.file),
+              partner: String(atteso.partner || '').trim(), nota: '', zone: [{ zona: z.nome, file: a.file }] });
             if (k(senzaEstensione(a.file)) !== k(senzaEstensione(atteso.file))) nota('Error', feed, nomeFase, id, colFile, z.nome, atteso.file, a.file);
             if (k(atteso.partner) !== k(a.partner)) nota('Warning', feed, nomeFase, id, `${lettera(z.colPartner)} · ${z.nome} – Partner`, z.nome, atteso.partner, a.partner);
             if (zip.media.size && !zip.media.has(a.file)) nota('Error', feed, nomeFase, id, '-', z.nome, 'media file', 'missing ' + a.file);
@@ -105,6 +114,11 @@
         }
       }
     }
+
+    // Partner con più animazioni nell'Excel: la lettura automatica cerca la parola dell'animazione, non quella del Partner
+    const perPartner = new Map();
+    animazioni.forEach((v) => perPartner.set(k(v.partner), (perPartner.get(k(v.partner)) || new Set()).add(k(v.atteso))));
+    animazioni.forEach((v) => { v.piuAnimazioni = perPartner.get(k(v.partner)).size > 1; });
 
     const partita = excel.partita || spazi(zip.progetto.nome);
     const sq = squadre(partita);
@@ -126,5 +140,5 @@
     };
   }
 
-  return { NOME: 'confrontoVault', squadre, verificaVault };
+  return { NOME: 'confrontoVault', squadre, nomeAnimazione, verificaVault };
 });

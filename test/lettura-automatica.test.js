@@ -1,11 +1,12 @@
 // Lettura automatica del marchio (app/lettura-automatica.js): parola da cercare, confronto con il testo letto, risposte automatiche.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parolaMarchio, parole, trovata, daLeggere, applica, zoneLette } = require('../app/lettura-automatica.js');
+const { parolaMarchio, parolaGruppo, parole, trovata, daLeggere, applica, zoneLette } = require('../app/lettura-automatica.js');
 const { schermate } = require('../app/revisione.js');
 
-const voce = ({ slot = 1, gruppo = 'First row', atteso = 'ALFA', zone = [['GL_SX_1', 'a.mp4']] } = {}) => ({
+const voce = ({ slot = 1, gruppo = 'First row', atteso = 'ALFA', zone = [['GL_SX_1', 'a.mp4']], partner, piuAnimazioni } = {}) => ({
   feed: 'EU', segmento: '1st Half', slot, id: slot, gruppo, colonna: 'F', atteso, nota: '', zone: zone.map(([zona, file]) => ({ zona, file })),
+  ...(partner === undefined ? {} : { partner, piuAnimazioni }),
 });
 const letture = (oggetto) => new Map(Object.entries(oggetto).map(([file, trovate]) => [file, new Set(trovate)]));
 
@@ -98,4 +99,42 @@ test('nomi delle squadre: valgono anche per le risposte automatiche', () => {
   const r = new Map();
   assert.equal(applica(s, r, letture({ 'a.mp4': ['CASALUNGA'] }), ['Casalunga']), 0);
   assert.equal(applica(s, r, letture({ 'a.mp4': ['ALFA'] }), ['Casalunga']), 1);
+});
+
+test('parola del gruppo: senza Partner (Hub) o con il Partner vuoto, la parola del nome atteso', () => {
+  assert.equal(parolaGruppo({ atteso: 'ALFA_JUMBO 2026' }), 'ALFA');
+  assert.equal(parolaGruppo({ atteso: 'Kappa_C1_X', partner: '', piuAnimazioni: false }), 'KAPPA');
+});
+
+test('parola del gruppo Vault: Partner con una sola animazione nell\'Excel → il Partner', () => {
+  assert.equal(parolaGruppo({ atteso: 'Kappa_C3_MP4_Viaggiatore', partner: 'Kappa', piuAnimazioni: false }), 'KAPPA');
+  assert.equal(parolaGruppo({ atteso: 'Casalunga_C1_X', partner: 'Casalunga', piuAnimazioni: false }, ['Casalunga']), null);
+});
+
+test('parola del gruppo Vault: Partner con più animazioni → la parola dell\'animazione, senza Partner e codici campagna', () => {
+  const g = (atteso, partner = 'Kappa') => ({ atteso, partner, piuAnimazioni: true });
+  assert.equal(parolaGruppo(g('Kappa_C3_Lampo_Mondiale')), 'MONDIALE');
+  assert.equal(parolaGruppo(g('Zetaco_C4_Zetaco_FONDAZIONE', 'Zetaco')), 'FONDAZIONE');
+  assert.equal(parolaGruppo(g('Sigmaco_C2_Sigma_Lux', 'Sigmaco')), 'SIGMA'); // un marchio dentro il Partner resta
+  assert.equal(parolaGruppo(g('Kappa_C12_Uno')), 'UNO'); // C12 è il codice della campagna
+  assert.equal(parolaGruppo(g('Kappa_C1_FootbALL')), 'KAPPA'); // solo parole generiche: il Partner
+  assert.equal(parolaGruppo(g('Kappa_C2_Casalunga'), ['Casalunga', 'Ospitissimo']), 'KAPPA');
+  assert.equal(parolaGruppo(g('Ab_C1', 'Ab')), null);
+});
+
+test('Vault, Partner con più animazioni: leggere solo il Partner non basta per la risposta automatica', () => {
+  const kappa = { gruppo: 'Zone', partner: 'Kapparossa', piuAnimazioni: true }; // il Partner è la parola più lunga del nome
+  const s = schermate([
+    voce({ ...kappa, atteso: 'Kapparossa_C3_Mondiale', zone: [['Left', 'm.mov']] }),
+    voce({ ...kappa, slot: 2, atteso: 'Kapparossa_C1_Viaggio', zone: [['Left', 'v.mov']] }),
+  ]);
+  const [mondiale, viaggio] = s.flatMap((x) => x.gruppi);
+  const r = new Map();
+  assert.deepEqual([...daLeggere(s, r).entries()].map(([f, p]) => [f, [...p]]), [['m.mov', ['MONDIALE']], ['v.mov', ['VIAGGIO']]]);
+  const l = letture({ 'm.mov': ['KAPPAROSSA'], 'v.mov': ['KAPPAROSSA', 'VIAGGIO'] });
+  assert.equal(applica(s, r, l), 1);
+  assert.equal(r.has(mondiale.chiave), false);
+  assert.equal(r.get(viaggio.chiave).auto, 'VIAGGIO');
+  assert.deepEqual(zoneLette(mondiale, l), [false]);
+  assert.deepEqual(zoneLette(mondiale, letture({ 'm.mov': ['MONDIALE'] })), [true]);
 });

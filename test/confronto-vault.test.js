@@ -5,7 +5,7 @@ const { librerie } = require('./aiuto.js');
 const { zipVault, excelVault } = require('./fixture-vault.js');
 const { mp4Frammentato } = require('./fixture-air.js');
 const { leggiZipVault, leggiExcelVault } = require('../app/lettura-vault.js');
-const { verificaVault } = require('../app/confronto-vault.js');
+const { verificaVault, nomeAnimazione } = require('../app/confronto-vault.js');
 
 const { JSZip, XLSX } = librerie();
 const F = (brand, lato) => `${brand}_C1_X_VBR_-_Alfa_${lato}.mov`;
@@ -103,14 +103,50 @@ test('riepilogo: sistema, partita e squadre, data, feed e fasi; partite diverse'
 test('animazioni: una voce per zona con un asset e un file atteso; Not Applicable escluso', async () => {
   const r = await prova({ fasi: BASE, righe: RIGHE });
   assert.equal(r.animazioni.length, 6); // 2 slot × 3 zone; il pre-match è Not Applicable
-  assert.deepEqual(r.animazioni[0], { feed: 'Dark Market', segmento: '1st Half', slot: 0, id: 1, gruppo: 'Zone', colonna: 'F · Left – File name', atteso: 'Alfa', nota: '', zone: [{ zona: 'Left', file: F('Alfa', 'Left') }] });
-  assert.deepEqual(r.animazioni.slice(0, 3).map((v) => [v.zone[0].zona, v.atteso, v.colonna]),
-    [['Left', 'Alfa', 'F · Left – File name'], ['Center', 'Centre Boards', 'H · Center – File name'], ['Right', 'Alfa', 'J · Right – File name']]);
+  assert.deepEqual(r.animazioni[0], { feed: 'Dark Market', segmento: '1st Half', slot: 0, id: 1, gruppo: 'Zone', colonna: 'F · Left – File name', atteso: 'Alfa_C1_X',
+    partner: 'Alfa', piuAnimazioni: false, nota: '', zone: [{ zona: 'Left', file: F('Alfa', 'Left') }] });
+  assert.deepEqual(r.animazioni.slice(0, 3).map((v) => [v.zone[0].zona, v.atteso, v.partner, v.colonna]),
+    [['Left', 'Alfa_C1_X', 'Alfa', 'F · Left – File name'], ['Center', 'Centro_C2_Y', 'Centre Boards', 'H · Center – File name'], ['Right', 'Alfa_C1_X', 'Alfa', 'J · Right – File name']]);
   assert.deepEqual(r.animazioni.slice(3).map((v) => [v.slot, v.id]), [[1, 2], [1, 2], [1, 2]]);
 });
 
-test('animazioni: Partner vuoto nell\'Excel → atteso = nome del file', async () => {
+test('animazioni: Partner vuoto nell\'Excel → atteso = nome dell\'animazione, Partner vuoto', async () => {
   const righe = [RIGHE[0], ['1st Half', 1, '00:00:20', [F('Alfa', 'Left'), ''], [CE, 'Centre Boards'], [F('Alfa', 'Right'), 'Alfa']], riga('1st Half', 2, 'Beta')];
   const r = await prova({ fasi: BASE, righe });
-  assert.equal(r.animazioni[0].atteso, F('Alfa', 'Left'));
+  assert.deepEqual([r.animazioni[0].atteso, r.animazioni[0].partner], ['Alfa_C1_X', '']);
+});
+
+test('nome dell\'animazione: File Name senza squadra, lato ed estensione', () => {
+  assert.equal(nomeAnimazione('Kappa_C3_Lampo_Mondiale_VBR_-_Alfa_Left.mov'), 'Kappa_C3_Lampo_Mondiale');
+  assert.equal(nomeAnimazione('Kappa_C3_Lampo_Mondiale_VBR_-_Alfa_Beta_Left-Right.mov'), 'Kappa_C3_Lampo_Mondiale');
+  assert.equal(nomeAnimazione('Centro_C2_Y_VBR_-_Alfa_Center.png'), 'Centro_C2_Y');
+  assert.equal(nomeAnimazione('Sigma_C12_sigma9_VBR_2B_VBR_-_Alfa_Left-Right.mov'), 'Sigma_C12_sigma9_VBR_2B'); // conta il _VBR_ prima della squadra
+  assert.equal(nomeAnimazione('SH_UCL_Stadio_Prova_60vbr_LS.mov'), 'SH_UCL_Stadio_Prova_60vbr'); // senza squadra: via solo il lato
+  assert.equal(nomeAnimazione(SH('Right')), 'SH_UCL_Stadio_Prova');
+  assert.equal(nomeAnimazione(' Kappa_C1_X_VBR_-_Alfa_Left.MOV '), 'Kappa_C1_X');
+  assert.equal(nomeAnimazione('Spot.mov'), 'Spot');
+});
+
+// Partner Kappa con due animazioni (anim): sinistra e destra con la stessa, centro fisso
+const K = (anim, lato) => `Kappa_${anim}_VBR_-_Alfa_${lato}.mov`;
+const slotK = (anim) => ({ durata: 20000, zone: { Left: [K(anim, 'Left'), 'Kappa'], Center: [CE, 'Centre Boards'], Right: [K(anim, 'Right'), 'Kappa'] } });
+const rigaK = (n, anim) => ['1st Half', n, '00:00:20', [K(anim, 'Left'), 'Kappa'], [CE, 'Centre Boards'], [K(anim, 'Right'), 'Kappa']];
+const provaK = (a1, a2, a2Excel = a2) => prova({ fasi: { 'Pre-match': [{ durata: 20000 }], '1st_Half': [slotK(a1), slotK(a2)] },
+  righe: [RIGHE[0], rigaK(1, a1), rigaK(2, a2Excel)], assets: [K(a1, 'Left'), K(a1, 'Right'), K(a2, 'Left'), K(a2, 'Right'), CE] });
+
+test('animazioni: un Partner con più animazioni nell\'Excel le distingue (piuAnimazioni) e un errore resta un Error', async () => {
+  const r = await provaK('C1_Lampo', 'C3_Mondiale');
+  assert.deepEqual(r.esiti, []);
+  assert.deepEqual(r.animazioni.map((v) => [v.zone[0].zona, v.atteso, v.piuAnimazioni]), [
+    ['Left', 'Kappa_C1_Lampo', true], ['Center', 'Centro_C2_Y', false], ['Right', 'Kappa_C1_Lampo', true],
+    ['Left', 'Kappa_C3_Mondiale', true], ['Center', 'Centro_C2_Y', false], ['Right', 'Kappa_C3_Mondiale', true]]);
+  const scambio = await provaK('C1_Lampo', 'C3_Mondiale', 'C1_Lampo'); // l'Excel chiede Lampo, il pacchetto ha Mondiale
+  assert.deepEqual(breve(scambio.esiti).map((e) => [e.tipo, e.id, e.zona, e.atteso, e.trovato]),
+    [['Error', 2, 'Left', K('C1_Lampo', 'Left'), K('C3_Mondiale', 'Left')], ['Error', 2, 'Right', K('C1_Lampo', 'Right'), K('C3_Mondiale', 'Right')]]);
+  assert.deepEqual(scambio.animazioni.filter((v) => v.id === 2 && v.partner === 'Kappa').map((v) => v.atteso), ['Kappa_C1_Lampo', 'Kappa_C1_Lampo']);
+});
+
+test('animazioni: lo stesso nome con maiuscole diverse è una sola animazione', async () => {
+  const r = await provaK('C3_Lampo', 'C3_LAMPO');
+  assert.ok(r.animazioni.every((v) => v.piuAnimazioni === false));
 });

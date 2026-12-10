@@ -3,8 +3,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { schermate, avanzamento, esitiVisivi, testoAvanzamento, testoDaFare, doveGruppo, tuttoCorretto, righeStriscia } = require('../app/revisione.js');
 
-const voce = ({ feed = 'EU', segmento = '1st Half', slot = 1, id, gruppo = 'First row', colonna = 'F · EUROPE – First row', atteso = 'ALFA', nota = '', zone = [['GL_SX_1', 'a.mp4']] } = {}) => ({
+const voce = ({ feed = 'EU', segmento = '1st Half', slot = 1, id, gruppo = 'First row', colonna = 'F · EUROPE – First row', atteso = 'ALFA', nota = '', zone = [['GL_SX_1', 'a.mp4']],
+  partner, piuAnimazioni } = {}) => ({
   feed, segmento, slot, id: id === undefined ? slot : id, gruppo, colonna, atteso, nota, zone: zone.map(([zona, file]) => ({ zona, file })),
+  ...(partner === undefined ? {} : { partner, piuAnimazioni }),
 });
 const statico = (slot, zona, file, atteso, colonna, extra = {}) => voce({ slot, gruppo: 'Statics', zona, colonna, atteso, zone: [[zona, file]], ...extra });
 const zona = (slot, nome, file, atteso, extra = {}) => voce({ slot, gruppo: 'Zone', colonna: `F · ${nome} – File name`, atteso, zone: [[nome, file]], ...extra });
@@ -177,6 +179,19 @@ test('Vault: una zona con lo stesso file in tutto il feed va negli statici, senz
   assert.deepEqual(s[0].gruppi[0].zone.map((z) => z.zona), ['Center']);
   assert.equal(s[0].gruppi[0].usi.length, 2);
   assert.deepEqual(s[1].gruppi[0].zone.map((z) => z.zona), ['Left', 'Right']);
+});
+
+test('Vault: il gruppo porta il Partner e se ne ha più animazioni; animazioni diverse dello stesso Partner restano separate', () => {
+  const kappa = { partner: 'Kappa', piuAnimazioni: true };
+  const s = schermate([
+    zona(1, 'Left', 'l1.mov', 'Kappa_C1_Lampo', kappa), zona(1, 'Center', 'c1.png', 'Centro_C2_Y', { partner: 'Centre Boards', piuAnimazioni: false }),
+    zona(1, 'Right', 'r1.mov', 'Kappa_C3_Mondiale', kappa),
+    zona(2, 'Left', 'l2.mov', 'Kappa_C3_Mondiale', kappa), zona(2, 'Right', 'r2.mov', 'Kappa_C3_Mondiale', kappa),
+  ]);
+  assert.deepEqual(s.map((x) => x.gruppi.map((g) => [g.zone.map((z) => z.zona).join('+'), g.atteso, g.partner, g.piuAnimazioni])), [
+    [['Left', 'Kappa_C1_Lampo', 'Kappa', true], ['Center', 'Centro_C2_Y', 'Centre Boards', false], ['Right', 'Kappa_C3_Mondiale', 'Kappa', true]],
+    [['Left+Right', 'Kappa_C3_Mondiale', 'Kappa', true]]]);
+  assert.equal('partner' in schermate([voce()])[0].gruppi[0], false); // Hub: nessun Partner
 });
 
 test('Vault: una zona usata in un solo slot resta nello slot', () => {
