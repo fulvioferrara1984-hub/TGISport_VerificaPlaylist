@@ -68,13 +68,13 @@ test('interruttore del tema nel menu e nella pagina di accesso; logo bianco e ne
   assert.equal((HTML.match(/class="bottone leggero interruttore-tema"/g) || []).length, 2);
   const accesso = HTML.slice(HTML.indexOf('id="accesso"'), HTML.indexOf('class="guscio"'));
   assert.ok(accesso.includes('interruttore-tema'), 'interruttore nella pagina di accesso');
-  assert.ok(HTML.includes('src="Logo/TGI-Sport_white.png"') && HTML.includes('src="Logo/TGI-Sport_navy.png"'));
+  assert.ok(HTML.includes('src="Logo/TGI-Sport_white.svg"') && HTML.includes('src="Logo/TGI-Sport_navy.svg"'));
   assert.ok(!/class="schede"/.test(HTML), 'le vecchie schede in alto non ci sono più');
 });
 
 test('font e logo della grafica sono nel sito', () => {
   const radice = path.join(__dirname, '..');
-  ['app/font/hanken-grotesk-latin.woff2', 'app/font/barlow-condensed-extrabold-latin.woff2', 'app/font/OFL.txt', 'Logo/TGI-Sport_white.png', 'Logo/TGI-Sport_navy.png'].forEach((f) => assert.ok(fs.existsSync(path.join(radice, f)), f));
+  ['app/font/hanken-grotesk-latin.woff2', 'app/font/barlow-condensed-extrabold-latin.woff2', 'app/font/OFL.txt', 'Logo/TGI-Sport_white.svg', 'Logo/TGI-Sport_navy.svg'].forEach((f) => assert.ok(fs.existsSync(path.join(radice, f)), f));
 });
 
 test('lettura automatica del marchio: moduli nella pagina, libreria caricata solo quando serve, worker dal sito', () => {
