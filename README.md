@@ -13,7 +13,7 @@ La grafica è quella della Piattaforma TGI Sport: menu laterale (sotto i 1024 px
 
 ## Come si usa
 
-1. Aprire il sito e inserire la **password del team** di Playlist Check. Con *Remember on this device* non la chiede più su quel computer; *Sign out* la dimentica.
+1. Aprire il sito, anche da *Tools* della Piattaforma TGI Sport: si entra con l'**account della piattaforma** (ruoli Admin, Ops e Marketing), senza un'altra password. *TGI Platform* nel menu riporta alla piattaforma. Una copia aperta in locale chiede la chiave a mano.
 2. Scheda **Check**: trascinare l'Excel e lo zip della stessa partita (o cliccare sulle due aree). Il controllo parte da solo.
    - **New check** svuota le due aree. Dopo un controllo concluso, anche il primo file caricato apre una coppia nuova: un file nuovo non viene mai confrontato con quello della partita precedente.
    - **Summary**: partita, sistema (Hub o Vault), evento/progetto dello zip, feed e segmenti (fasi nel Vault); avviso se Excel e zip sembrano di partite diverse. Un Excel di un sistema con lo zip dell'altro non si confronta (messaggio).
@@ -35,7 +35,7 @@ La grafica è quella della Piattaforma TGI Sport: menu laterale (sotto i 1024 px
 - I due file si leggono **solo nel browser**: non vengono mai caricati su un server. Anche i video e le immagini del *Visual check* si aprono dallo zip già caricato, dentro la pagina, e la lettura automatica del marchio gira in un worker della pagina con i file di `lib/tesseract/` (nessun CDN).
 - Allo script Google arrivano solo i **numeri** del controllo (celle, errori, refusi…) e, per i refusi/alias confermati, partita, feed, segmento, ID, colonna e i due nomi. Gli alias approvati in Settings stanno nel foglio Google (tab *Aliases*).
 - La pagina ha una Content-Security-Policy: carica solo i propri file (più i media del *Visual check*, creati nel browser come `blob:`, e il worker della lettura automatica dal sito stesso) e si collega solo allo script Google.
-- Le regole delicate (alias ufficiali, zone a regola fissa, indirizzo e codice dello script) sono **cifrate** con la password del team (AES-256-GCM, chiave PBKDF2-SHA256 con 600.000 iterazioni) in `regole/regole.js`.
+- Le regole delicate (alias ufficiali, zone a regola fissa, indirizzo e codice dello script) sono **cifrate** (AES-256-GCM, chiave PBKDF2-SHA256 con 600.000 iterazioni); la chiave la consegna la piattaforma dopo l'accesso (`app/passaggio.js`, copia identica dell'originale che sta nel suo repository). Sono in `regole/regole.js`.
 
 ## Cosa si controlla
 
@@ -70,7 +70,7 @@ Le regole in chiaro stanno solo in locale (`regole-sorgente/regole.json`, mai pu
 node strumenti/cifra-regole.mjs regole-sorgente/password.txt regole-sorgente/regole.json regole/regole.js --nuova
 ```
 
-La password del team sta solo in locale in `regole-sorgente/password.txt` (prima riga che non inizia con `#`); lo strumento non la stampa mai. Per cambiarla basta scrivere la nuova nel file e rilanciare il comando. Poi si aumenta il numero `?v=` dei file in `index.html` e si pubblica.
+La chiave è quella di *Settings → Tools* della piattaforma (*Copy key*) e sta solo in locale in `regole-sorgente/password.txt` (prima riga che non inizia con `#`); lo strumento non la stampa mai. Per cambiarla: *New key* nella piattaforma, chiave nuova nel file, comando rilanciato, pubblicazione, poi *Remove previous key*. Poi si aumenta il numero `?v=` dei file in `index.html` e si pubblica.
 
 ## Struttura
 

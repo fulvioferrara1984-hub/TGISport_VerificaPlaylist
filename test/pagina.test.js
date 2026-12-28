@@ -6,6 +6,8 @@ const path = require('node:path');
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
+const CSP_ATTESA = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self'; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'";
+
 function politica() {
   const m = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(HTML);
   if (!m) return null;
@@ -42,12 +44,12 @@ test('visual check: scheda, pannello e script nella pagina', () => {
   assert.ok(HTML.includes('id="revisione"'));
   assert.ok(HTML.indexOf('app/revisione.js') > HTML.indexOf('app/report.js'));
   assert.ok(HTML.indexOf('app/revisione-ui.js') < HTML.indexOf('app/check.js'));
-  assert.equal(/\?v=(?!32")/.test(HTML), false, 'versione diversa da 32');
+  assert.equal(/\?v=(?!33")/.test(HTML), false, 'versione diversa da 33');
 });
 
 test('grafica della Piattaforma: tema applicato nel <head> prima del CSS', () => {
   const testa = HTML.slice(0, HTML.indexOf('</head>'));
-  assert.ok(testa.includes('<script src="app/tema.js?v=32"></script>'), 'tema.js nel head');
+  assert.ok(testa.includes('<script src="app/tema.js?v=33"></script>'), 'tema.js nel head');
   assert.ok(testa.indexOf('app/tema.js') < testa.indexOf('app/stile.css'), 'tema.js prima del CSS');
 });
 
@@ -61,7 +63,7 @@ test('menu laterale: Workspace con Check e Statistics, More con Settings; casset
   assert.ok(HTML.includes('id="velo-lato"'));
   assert.ok(HTML.includes('id="percorso-vista"'));
   assert.ok(HTML.includes('id="oggi"'));
-  ['vista-check', 'vista-statistics', 'vista-settings', 'btn-esci', 'avvisi'].forEach((id) => assert.ok(HTML.includes(`id="${id}"`), id));
+  ['vista-check', 'vista-statistics', 'vista-settings', 'avvisi'].forEach((id) => assert.ok(HTML.includes(`id="${id}"`), id));
 });
 
 test('interruttore del tema nel menu e nella pagina di accesso; logo bianco e nero', () => {
@@ -104,4 +106,15 @@ test('visual check tutto Correct: la scheda si segna verde quando si ridisegna e
   assert.match(ui, /PC\.revisioneUi = \{[^}]*\bsegnaScheda\b[^}]*\}/);
   assert.match(/function aggiornaLettura\(ultimo\) \{([\s\S]*?)\n  \}/.exec(ui)[1], /segnaScheda\(box, ultimo\)/);
   assert.match(/function disegnaVisivo\(\) \{([\s\S]*?)\n  \}/.exec(check)[1], /PC\.revisioneUi\.segnaScheda\(box, ultimo\)/);
+});
+
+test('accesso con l\'account della piattaforma: niente password né Sign out, il link per tornarci', () => {
+  assert.ok(HTML.indexOf('app/passaggio.js') > 0 && HTML.indexOf('app/passaggio.js') < HTML.indexOf('app/accesso.js'), 'passaggio.js prima di accesso.js');
+  ['accesso', 'accesso-form', 'accesso-testo', 'accesso-campo', 'accesso-chiave', 'accesso-errore', 'accesso-entra', 'accesso-riprova'].forEach((id) => assert.ok(HTML.includes(`id="${id}"`), id));
+  assert.equal(/accesso-ricorda|btn-esci|Remember on|Sign out|Sign in|team password/i.test(HTML), false);
+  assert.match(HTML, /<a [^>]*id="vai-piattaforma"[^>]* href="https:\/\/tgi-availability\.web\.app\/tools"[^>]*>.*TGI Platform<\/a>/);
+});
+
+test('la Content-Security-Policy non cambia con il passaggio dalla piattaforma', () => {
+  assert.equal(/content="([^"]+)">/.exec(HTML.slice(HTML.indexOf('Content-Security-Policy')))[1], CSP_ATTESA);
 });

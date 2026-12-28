@@ -171,7 +171,7 @@ h1, h2 { font-family: var(--display); font-weight: 800; text-transform: uppercas
 }
 @media (prefers-reduced-motion: reduce) { .lato { transition: none; } }
 
-/* ---------- accesso con la password del team ---------- */
+/* ---------- accesso con l'account della piattaforma ---------- */
 .accesso {
   position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; align-content: center; gap: 12px; padding: 16px; overflow: auto;
   background: var(--alone), var(--sfondo);
@@ -180,7 +180,6 @@ h1, h2 { font-family: var(--display); font-weight: 800; text-transform: uppercas
   position: relative; overflow: hidden; width: min(400px, 100%); display: grid; gap: 14px; padding: 28px 26px 24px;
   background: var(--pannello); border: 1px solid var(--linea); border-radius: var(--raggio); box-shadow: var(--ombra-finestra);
 }
-.accesso.in-attesa .accesso-scheda, .accesso.in-attesa .interruttore-tema { visibility: hidden; }
 .accesso-scheda::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--marchio-gradiente); }
 .accesso-logo { justify-self: start; }
 .accesso-logo img { height: 40px; }

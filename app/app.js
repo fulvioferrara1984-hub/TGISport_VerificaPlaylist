@@ -59,7 +59,6 @@
     $('velo-lato').addEventListener('click', () => chiudiMenu(true));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') chiudiMenu(true); });
     $('oggi').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-    $('btn-esci').addEventListener('click', () => PC.accesso.esci());
     app.chiave = await PC.accesso.sblocca();
     try {
       app.regole = await PC.regole.carica(app.chiave);
@@ -67,7 +66,6 @@
       avviso('The rules could not be opened: ' + e.message, 'errore');
       return;
     }
-    $('btn-esci').hidden = false;
     document.body.classList.add('pronto');
     mostraVista('check');
     document.dispatchEvent(new CustomEvent('pc:pronto'));
