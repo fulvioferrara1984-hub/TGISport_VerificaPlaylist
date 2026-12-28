@@ -67,10 +67,10 @@ Gli alias nuovi si approvano da Settings → Aliases, senza toccare le regole ci
 Le regole in chiaro stanno solo in locale (`regole-sorgente/regole.json`, mai pubblicato). Dopo una modifica:
 
 ```bash
-node strumenti/cifra-regole.mjs regole-sorgente/password.txt regole-sorgente/regole.json regole/regole.js --nuova
+node strumenti/cifra-regole.mjs regole-sorgente/chiave.txt regole-sorgente/regole.json regole/regole.js --nuova
 ```
 
-La chiave è quella di *Settings → Tools* della piattaforma (*Copy key*) e sta solo in locale in `regole-sorgente/password.txt` (prima riga che non inizia con `#`); lo strumento non la stampa mai. Per cambiarla: *New key* nella piattaforma, chiave nuova nel file, comando rilanciato, pubblicazione, poi *Remove previous key*. Poi si aumenta il numero `?v=` dei file in `index.html` e si pubblica.
+La chiave è quella di *Settings → Tools* della piattaforma (*Copy key*) e sta solo in locale in `regole-sorgente/chiave.txt` (prima riga che non inizia con `#`); lo strumento non la stampa mai. Per cambiarla: *New key* nella piattaforma, chiave nuova nel file, comando rilanciato, pubblicazione, poi *Remove previous key*. Poi si aumenta il numero `?v=` dei file in `index.html` e si pubblica.
 
 ## Struttura
 
