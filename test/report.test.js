@@ -76,6 +76,20 @@ test('conteggi del controllo per lo storico (solo numeri)', () => {
     venue: 'Stadio Prova', fileExcel: 'p.xlsx', fileAir: 'a.zip', celle: 100, corrette: 96, errori: 3, refusiTrovati: 3, confermati: 2, respinti: 1, avvisi: 2, sistema: 'Hub' });
 });
 
+test('controllo approvato: nello storico 0 errori e tutte le celle corrette, il resto non cambia', () => {
+  const { rigaControllo, conteggiControllo, coppieDaConfermare } = require('../app/report.js');
+  const esiti = [E('Error', 1), E('Error', 2), E('Possible typo', 3, 'GL_SX_2', 'belta', 'MELTA_GL2'), E('Possible alias', 5, 'X', 'ZORRO', 'ZTV_GC1'), E('Warning', 6), E('Recovery', 9)].map((e) => ({ ...e, cella: e.id }));
+  const ultimo = { idControllo: 'c1', dataControllo: '2026-10-15T10:00:00Z', nomiFile: { excel: 'p.xlsx', air: 'a.zip' }, coppie: coppieDaConfermare(esiti),
+    risultatoOriginale: { celle: 100, esiti, riepilogo: { partita: 'ALFA - BETA' } }, risposte: new Map([['Possible typo|BELTA|MELTA', 'confirm'], ['Possible alias|ZORRO|ZTV', 'reject']]) };
+  const vera = rigaControllo(ultimo);
+  assert.deepEqual([vera.errori, vera.corrette], [3, 96]);
+  const approvata = rigaControllo({ ...ultimo, approvazione: { tipo: 'skip' } });
+  assert.deepEqual(approvata, { ...vera, errori: 0, corrette: 100 });
+  assert.deepEqual([approvata.refusiTrovati, approvata.confermati, approvata.respinti, approvata.avvisi], [2, 1, 1, 2]);
+  assert.deepEqual(rigaControllo({ ...ultimo, approvazione: null }), vera); // approvazione caduta: tornano i numeri veri
+  assert.equal(conteggiControllo({ ...ultimo, approvazione: { tipo: 'skip' } }).errori, 3);
+});
+
 test('coppie confermate per la mail', () => {
   const { coppieConfermate, coppieDaConfermare } = require('../app/report.js');
   const esiti = [E('Possible typo', 12, 'GL_SX_2', 'belta', 'MELTA_GL2'), E('Possible typo', 58, 'GL_SX_2', 'belta', 'MELTA_GL2'), E('Possible alias', 5, 'X', 'ZORRO', 'ZTV_GC1')];

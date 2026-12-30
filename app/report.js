@@ -113,11 +113,14 @@
   const coppiaGiusta = (risultato) => !risultato.riepilogo.partiteDiverse;
 
   // Riga del foglio Checks dello script Google: solo numeri e nomi, mai i file.
+  // Controllo approvato (approvazione.js): 0 errori e tutte le celle corrette, i refusi dell'Excel non contano; il resto non cambia.
   function rigaControllo(ultimo) {
     const r = ultimo.risultatoOriginale.riepilogo;
+    const conteggi = conteggiControllo(ultimo);
+    if (ultimo.approvazione) Object.assign(conteggi, { errori: 0, corrette: conteggi.celle });
     return {
       idControllo: ultimo.idControllo, dataControllo: ultimo.dataControllo, dataEvento: r.dataEvento, partita: r.partita, casa: r.casa, ospite: r.ospite,
-      venue: r.venue, fileExcel: ultimo.nomiFile.excel, fileAir: ultimo.nomiFile.air, ...conteggiControllo(ultimo), sistema: r.sistema || 'Hub',
+      venue: r.venue, fileExcel: ultimo.nomiFile.excel, fileAir: ultimo.nomiFile.air, ...conteggi, sistema: r.sistema || 'Hub',
     };
   }
 
