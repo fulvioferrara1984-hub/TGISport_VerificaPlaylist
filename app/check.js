@@ -49,6 +49,7 @@
     PC.check.ultimo = null;
     coppiaChiusa = false;
     $('btn-nuovo').hidden = true;
+    disegnaNonSalvati();
   }
 
   // Hub o Vault: si riconosce dal contenuto dei file.
@@ -310,7 +311,7 @@
   const motivo = (r) => MOTIVI[r.errore] || r.errore || 'unknown error';
 
   function messaggioServizio(id, testoMsg, classe, riprova) {
-    const p = $(id);
+    const p = typeof id === 'string' ? $(id) : id;
     p.hidden = !testoMsg;
     p.classList.remove('male', 'bene');
     if (classe) p.classList.add(classe);
@@ -325,8 +326,22 @@
   const PARTITE_DIVERSE = 'Excel and package seem to be different matches';
 
   // In fila, uno alla volta: il salvataggio di fine controllo, se arrivasse dopo quello dell'approvazione, rimetterebbe gli errori.
-  // La riga si calcola quando tocca a lei e parte anche se intanto è arrivata un'altra coppia; i messaggi sono solo per quella sullo schermo.
+  // La riga si calcola quando tocca a lei e parte anche se intanto è arrivata un'altra coppia.
   const inFila = PC.approvazione.fila();
+  // controlli la cui riga non è arrivata in Statistics → motivo. Quello sullo schermo lo dice sotto il banner; gli altri in cima alla pagina,
+  // col nome della partita, finché non si salvano: con più partite di fila un'approvazione persa non se ne accorgerebbe nessuno
+  const nonSalvati = new Map();
+
+  function disegnaNonSalvati() {
+    const altri = [...nonSalvati].filter(([u]) => u !== ultimo);
+    const box = $('check-non-salvati');
+    box.hidden = !altri.length;
+    box.replaceChildren(...altri.map(([u, perche]) => {
+      const p = el('p', { class: 'servizio' });
+      messaggioServizio(p, `Couldn't save statistics for ${u.risultatoOriginale.riepilogo.partita}: ${perche}.`, 'male', () => salvaStorico(u));
+      return p;
+    }));
+  }
 
   async function salvaStorico(questo = ultimo) {
     const mostra = (...m) => { if (questo === ultimo) messaggioServizio('check-storico', ...m); };
@@ -335,8 +350,11 @@
       return;
     }
     const r = await inFila(() => PC.servizio.chiama(PC.app.regole.servizio, 'salvaControllo', PC.report.rigaControllo(questo)));
+    if (r.ok) nonSalvati.delete(questo);
+    else nonSalvati.set(questo, motivo(r));
     if (r.ok) mostra('');
     else mostra(`Couldn't save statistics: ${motivo(r)}.`, 'male', () => salvaStorico(questo));
+    disegnaNonSalvati();
   }
 
   // Coppie confermate → foglio Aliases dello script come proposte, da rendere ufficiali in Settings (una volta per controllo).
@@ -411,7 +429,7 @@
     $('btn-nuovo').addEventListener('click', nuovoControllo);
     $('btn-approva').addEventListener('click', approva);
     $('btn-salta').addEventListener('click', () => approvato({ tipo: 'skip' }));
-    document.addEventListener('pc:controllo-finito', () => { messaggioServizio('check-invio', ''); messaggioServizio('check-alias', ''); salvaStorico(); });
+    document.addEventListener('pc:controllo-finito', () => { ['check-storico', 'check-invio', 'check-alias'].forEach((id) => messaggioServizio(id, '')); salvaStorico(); });
     // senza coppie da confermare lo storico è già stato salvato a fine controllo: si aggiorna solo dopo le risposte
     document.addEventListener('pc:risposte-complete', async () => { const questo = ultimo; if (!questo.coppie.length) return; proponiAlias(); await inviaMail(); salvaStorico(questo); });
   }

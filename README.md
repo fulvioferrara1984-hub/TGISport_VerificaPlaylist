@@ -26,6 +26,7 @@ La grafica è quella della Piattaforma TGI Sport: menu laterale (sotto i 1024 px
      - *Skip platform validation*, qui o nella finestra, approva senza toccare la piattaforma: serve per i controlli che non corrispondono a una partita di una serie.
      - In tutti e due i casi il controllo va in *Statistics* con **0 errori** e tutte le celle corrette; il banner diventa verde (*Approved*), *Results* e *Download report* tengono gli errori veri.
      - Se dopo un'animazione diventa *Wrong*, l'approvazione cade e in *Statistics* tornano i numeri veri; il passo sulla piattaforma non cambia da solo e, se serve, si rimette *To do* da lì.
+     - Se il salvataggio in *Statistics* non riesce e intanto si è passati a un'altra coppia, l'avviso con *Retry* resta in cima alla pagina, col nome della partita.
    - **Results**: un rigo per gruppo (tipo, feed, segmento, colonna Excel, atteso, trovato) con gli ID; filtri per feed e per tipo.
    - **Name variants**: stesso brand scritto in modo diverso, contato come corretto ed elencato per controllo.
    - **Download report**: Excel con *Summary* e *Findings* (una riga per risultato).

@@ -130,6 +130,11 @@ test('Approve project: riquadro fra visual check e risultati, pulsanti spenti fi
   ['approva-testo', 'approva-avviso'].forEach((id) => assert.ok(riquadro.includes(`id="${id}"`), id));
 });
 
+test('controlli non salvati: avviso fuori dai risultati, che si nascondono con la coppia nuova', () => {
+  const avviso = HTML.indexOf('<div id="check-non-salvati" role="status" hidden></div>');
+  assert.ok(avviso > HTML.indexOf('id="vista-check"') && avviso < HTML.indexOf('id="check-risultati"'));
+});
+
 test('Approve project: moduli dopo quelli che usano e prima di check.js', () => {
   const dove = (nome) => HTML.indexOf(`app/${nome}.js?v=34`);
   ['approvazione', 'finestra-piattaforma'].forEach((nome) => {
