@@ -73,7 +73,7 @@ test('le variabili della Piattaforma hanno gli stessi valori', () => {
     assert.equal(temi.scuro[v], s, v + ' nello scuro');
     assert.equal(temi.chiaro[v], c, v + ' nel chiaro');
   }
-  assert.equal(temi.scuro['--raggio'], '16px');
+  assert.equal(temi.scuro['--raggio'], '14px');
 });
 
 test('il pulsante principale sotto il mouse usa il suo fondo', () => {
@@ -122,4 +122,22 @@ test('visual check tutto Correct: la scheda diventa verde e lo dice anche a paro
   assert.match(r[1], /border-color: var\(--bordo-ok\);/);
   assert.match(r[1], /background-image: linear-gradient\(var\(--ok-tenue\), var\(--ok-tenue\)\);/);
   assert.match(css, /\.visivo-esito \{[^}]*color: var\(--ok\);[^}]*\}/);
+});
+
+// Comandi: un'altezza sola per pulsanti, campi e menu; sul telefono è quella di un dito.
+test('pulsanti, campi e menu hanno la stessa altezza, 44 px sul telefono', () => {
+  assert.equal(temi.scuro['--comando'], '36px');
+  for (const regola of [/\n\.bottone, button\.primario \{([^}]*)\}/, /\ninput\[type="text"\], [^{]*select, textarea \{([^}]*)\}/]) {
+    const r = regola.exec(css);
+    assert.ok(r, 'regola mancante: ' + regola);
+    assert.match(r[1], /min-height: var\(--comando\);/);
+  }
+  assert.match(css, /@media \(max-width: 720px\) \{[\s\S]*?:root \{ --comando: 44px;/);
+});
+
+test('telefono: ogni riga di Results mostra Expected e Found senza scorrere di lato', () => {
+  const telefono = css.slice(css.indexOf('@media (max-width: 720px)'));
+  assert.match(telefono, /#check-tabella tr \{ display: flex; flex-wrap: wrap;/);
+  assert.match(telefono, /td:nth-child\(7\)::before \{ content: 'Expected';/);
+  assert.match(telefono, /td:nth-child\(8\)::before \{ content: 'Found';/);
 });

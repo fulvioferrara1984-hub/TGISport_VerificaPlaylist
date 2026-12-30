@@ -7,8 +7,8 @@
   <title>Playlist Check · TGI Sport</title>
   <link rel="icon" type="image/png" href="app/favicon.png">
   <link rel="apple-touch-icon" href="app/favicon-180.png">
-  <script src="app/tema.js?v=35"></script>
-  <link rel="stylesheet" href="app/stile.css?v=35">
+  <script src="app/tema.js?v=36"></script>
+  <link rel="stylesheet" href="app/stile.css?v=36">
 </head>
 <body>
   <!-- Accesso con l'account della Piattaforma TGI Sport (le regole sono cifrate) -->
@@ -54,32 +54,38 @@
       </header>
   <main class="pagina">
     <section class="vista" id="vista-check">
-      <h1>Check a playlist</h1>
-      <p class="sottotitolo">Drop the Excel playlist and the package of the same match: an AIR package from the Hub or a Vault package, recognised automatically. Both files are read in this browser only and never uploaded.</p>
+      <div class="testa-vista">
+        <div>
+          <h1>Check a playlist</h1>
+          <p class="sottotitolo">Drop the Excel playlist and the package of the same match: an AIR package from the Hub or a Vault package, recognised automatically. Both files are read in this browser only and never uploaded.</p>
+        </div>
+        <button type="button" class="bottone" id="btn-nuovo" hidden>New check</button>
+      </div>
 
       <div class="caricamenti">
         <label class="carica" id="carica-excel" data-tipo="excel">
-          <input type="file" accept=".xlsx,.xlsm" hidden>
+          <input type="file" class="carica-scelta" accept=".xlsx,.xlsm">
+          <svg class="icona solo-vuoto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><svg class="icona solo-pronto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.8"/></svg>
           <span class="carica-titolo">Excel playlist <small>(.xlsx)</small></span>
           <span class="carica-file">Drop the file here or click to choose it</span>
           <span class="carica-errore" role="alert" hidden></span>
         </label>
         <label class="carica" id="carica-air" data-tipo="air">
-          <input type="file" accept=".zip" hidden>
+          <input type="file" class="carica-scelta" accept=".zip">
+          <svg class="icona solo-vuoto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8l-8-4.5L4 8v8l8 4.5 8-4.5z"/><path d="M4 8l8 4.5L20 8M12 12.5v8"/></svg><svg class="icona solo-pronto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.8"/></svg>
           <span class="carica-titolo">Package <small>(.zip, Hub or Vault)</small></span>
           <span class="carica-file">Drop the file here or click to choose it</span>
           <span class="carica-errore" role="alert" hidden></span>
         </label>
       </div>
-      <button type="button" class="bottone nuovo-controllo" id="btn-nuovo" hidden>New check</button>
 
       <p class="stato" id="check-stato" hidden></p>
       <div id="check-non-salvati" role="status" hidden></div>
 
       <div id="check-risultati" hidden>
-        <section class="scheda riepilogo" id="check-riepilogo"></section>
         <div class="banner" id="check-banner" role="status"></div>
         <p class="servizio" id="check-storico" hidden></p>
+        <section class="scheda riepilogo" id="check-riepilogo"></section>
 
         <section class="scheda" id="check-conferme" hidden>
           <h2>To confirm</h2>
@@ -131,8 +137,12 @@
     </section>
 
     <section class="vista" id="vista-statistics" hidden>
-      <h1>Statistics</h1>
-      <p class="sottotitolo">History of every check: numbers only, no files.</p>
+      <div class="testa-vista">
+        <div>
+          <h1>Statistics</h1>
+          <p class="sottotitolo">History of every check: numbers only, no files.</p>
+        </div>
+      </div>
       <section class="scheda filtri">
         <label class="campo"><span>System</span><select id="stat-sistema"><option value="Hub">Hub</option><option value="Vault">Vault</option></select></label>
         <label class="campo"><span>From (match date)</span><input type="date" id="stat-da"></label>
@@ -170,7 +180,7 @@
         <div id="reset-conferma" hidden>
           <p class="reset-domanda" id="reset-domanda" role="alert"></p>
           <div class="bottoni">
-            <button type="button" class="primario" id="reset-si">Yes, reset</button>
+            <button type="button" class="bottone pericolo" id="reset-si">Yes, reset</button>
             <button type="button" class="bottone" id="reset-no">Cancel</button>
           </div>
         </div>
@@ -179,8 +189,12 @@
     </section>
 
     <section class="vista" id="vista-settings" hidden>
-      <h1>Settings</h1>
-      <p class="sottotitolo">Who receives the email with the confirmed typos and aliases, and which aliases are official.</p>
+      <div class="testa-vista">
+        <div>
+          <h1>Settings</h1>
+          <p class="sottotitolo">Who receives the email with the confirmed typos and aliases, and which aliases are official.</p>
+        </div>
+      </div>
       <section class="scheda">
         <h2>Recipients</h2>
         <ul class="elenco" id="imp-elenco"></ul>
@@ -238,35 +252,35 @@
 
   <script src="lib/jszip.min.js"></script>
   <script src="lib/xlsx.full.min.js"></script>
-  <script src="regole/regole.js?v=35"></script>
-  <script src="app/nomi.js?v=35"></script>
-  <script src="app/zone.js?v=35"></script>
-  <script src="app/video.js?v=35"></script>
-  <script src="app/lettura-air.js?v=35"></script>
-  <script src="app/lettura-excel.js?v=35"></script>
-  <script src="app/confronto-virtual.js?v=35"></script>
-  <script src="app/confronto-statici.js?v=35"></script>
-  <script src="app/confronto.js?v=35"></script>
-  <script src="app/lettura-vault.js?v=35"></script>
-  <script src="app/confronto-vault.js?v=35"></script>
-  <script src="app/report.js?v=35"></script>
-  <script src="app/revisione.js?v=35"></script>
-  <script src="app/lettura-automatica.js?v=35"></script>
-  <script src="app/cifratura.js?v=35"></script>
-  <script src="app/regole.js?v=35"></script>
-  <script src="app/archivio.js?v=35"></script>
-  <script src="app/passaggio.js?v=35"></script>
-  <script src="app/accesso.js?v=35"></script>
-  <script src="app/servizio.js?v=35"></script>
-  <script src="app/approvazione.js?v=35"></script>
-  <script src="app/finestra-piattaforma.js?v=35"></script>
-  <script src="app/alias.js?v=35"></script>
-  <script src="app/reset-statistiche.js?v=35"></script>
-  <script src="app/statistiche.js?v=35"></script>
-  <script src="app/impostazioni.js?v=35"></script>
-  <script src="app/revisione-ui.js?v=35"></script>
-  <script src="app/lettura-automatica-ui.js?v=35"></script>
-  <script src="app/check.js?v=35"></script>
-  <script src="app/app.js?v=35"></script>
+  <script src="regole/regole.js?v=36"></script>
+  <script src="app/nomi.js?v=36"></script>
+  <script src="app/zone.js?v=36"></script>
+  <script src="app/video.js?v=36"></script>
+  <script src="app/lettura-air.js?v=36"></script>
+  <script src="app/lettura-excel.js?v=36"></script>
+  <script src="app/confronto-virtual.js?v=36"></script>
+  <script src="app/confronto-statici.js?v=36"></script>
+  <script src="app/confronto.js?v=36"></script>
+  <script src="app/lettura-vault.js?v=36"></script>
+  <script src="app/confronto-vault.js?v=36"></script>
+  <script src="app/report.js?v=36"></script>
+  <script src="app/revisione.js?v=36"></script>
+  <script src="app/lettura-automatica.js?v=36"></script>
+  <script src="app/cifratura.js?v=36"></script>
+  <script src="app/regole.js?v=36"></script>
+  <script src="app/archivio.js?v=36"></script>
+  <script src="app/passaggio.js?v=36"></script>
+  <script src="app/accesso.js?v=36"></script>
+  <script src="app/servizio.js?v=36"></script>
+  <script src="app/approvazione.js?v=36"></script>
+  <script src="app/finestra-piattaforma.js?v=36"></script>
+  <script src="app/alias.js?v=36"></script>
+  <script src="app/reset-statistiche.js?v=36"></script>
+  <script src="app/statistiche.js?v=36"></script>
+  <script src="app/impostazioni.js?v=36"></script>
+  <script src="app/revisione-ui.js?v=36"></script>
+  <script src="app/lettura-automatica-ui.js?v=36"></script>
+  <script src="app/check.js?v=36"></script>
+  <script src="app/app.js?v=36"></script>
 </body>
 </html>

@@ -150,13 +150,14 @@
     const r = ultimo.risultato.riepilogo;
     const vault = r.sistema === 'Vault';
     const box = $('check-riepilogo');
+    const voce = (nome, valore) => el('div', {}, el('dt', {}, nome), el('dd', {}, valore));
     box.replaceChildren(el('h2', {}, 'Summary'), el('dl', {},
-      el('dt', {}, 'Match'), el('dd', {}, r.partita),
-      el('dt', {}, 'System'), el('dd', {}, vault ? 'Vault' : 'Hub (AIR package)'),
-      el('dt', {}, vault ? 'Vault project' : 'AIR event'), el('dd', {}, [r.evento, r.dataEvento, r.venue].filter(Boolean).join(' · ')),
-      el('dt', {}, 'Feeds'), el('dd', {}, (r.feed || []).join(', ')),
-      el('dt', {}, vault ? 'Phases' : 'Segments'), el('dd', {}, (r.segmenti || []).join(', ')),
-      el('dt', {}, 'Cells checked'), el('dd', {}, ultimo.risultato.celle.toLocaleString('en-GB'))));
+      voce('Match', r.partita),
+      voce('System', vault ? 'Vault' : 'Hub (AIR package)'),
+      voce(vault ? 'Vault project' : 'AIR event', [r.evento, r.dataEvento, r.venue].filter(Boolean).join(' · ')),
+      voce('Feeds', (r.feed || []).join(', ')),
+      voce(vault ? 'Phases' : 'Segments', (r.segmenti || []).join(', ')),
+      voce('Cells checked', ultimo.risultato.celle.toLocaleString('en-GB'))));
     if (r.partiteDiverse) box.appendChild(el('p', { class: 'errore' }, 'Excel and package seem to be different matches: check that you loaded the right pair.'));
   }
 
