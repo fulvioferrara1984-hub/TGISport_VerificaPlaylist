@@ -32,6 +32,7 @@ La grafica è quella della Piattaforma TGI Sport: menu laterale (sotto i 1024 px
    - **Download report**: Excel con *Summary* e *Findings* (una riga per risultato).
 3. Scheda **Statistics**: storico dei controlli (solo numeri), **separato tra Hub e Vault** (selettore *System*; i controlli di prima del Vault sono dell'Hub), filtri per periodo, squadra e partita, *First check per match only*, export in Excel.
    - Se Excel e zip sembrano di due partite diverse (squadre del titolo Excel diverse da quelle dell'evento AIR), il controllo non va nello storico e la mail dei refusi non parte. Nello storico ci va lo stesso se una persona lo approva (*Approve project* avverte prima).
+   - **Reset statistics**, in fondo: con la **password admin** azzera i controlli di Hub, di Vault o di tutti e due (*Both*), per tutti e qualunque filtro sia attivo. Le righe passano dal tab *Checks* al tab *Checks archive* del foglio Google, con la data del reset (`archiviatoIl`): per rimetterle in *Statistics* si ricopiano a mano in *Checks*, senza quella prima colonna. Alias e destinatari non cambiano. Un controllo ancora aperto in un browser, se poi viene confermato o approvato, torna nello storico.
 4. Scheda **Settings** (visibile a tutti, modifiche con la **password admin**; dopo 5 tentativi sbagliati in 15 minuti bisogna aspettare):
    - **Recipients**: destinatari della mail dei refusi.
    - **Aliases**: le coppie confermate nei controlli (*Waiting for approval*); *Make official* le fa contare come corrette in ogni controllo successivo, per tutti, senza ripubblicare il sito; *Dismiss* e *Remove* le tolgono. In fondo, l'elenco degli alias cifrati nelle regole.
@@ -113,3 +114,5 @@ Una copia aperta da file, o da `localhost` con la chiave a mano, non parla con l
 ## Pubblicazione
 
 Un push su `main` pubblica il sito (GitHub Pages): prima si aumenta `?v=` in `index.html`. *Approve project* (versione 34) ha bisogno della pagina `/approve-project` della piattaforma: **prima la piattaforma, poi questo sito**. Per tornare indietro: `git revert`.
+
+Lo script Google non si pubblica con il sito: quando cambia `backend/Codice.gs`, si incolla intero nell'editor Apps Script del foglio (*Estensioni → Apps Script*) e si pubblica una **nuova versione della distribuzione che c'è già** (*Esegui il deployment → Gestisci deployment → Modifica → Nuova versione*), così l'indirizzo resta lo stesso. *Reset statistics* (versione 35) ha bisogno dello script nuovo: **prima il sito, poi lo script**; nel frattempo il pulsante risponde che lo script va aggiornato e tutto il resto funziona.

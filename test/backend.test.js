@@ -186,3 +186,66 @@ test('storico: colonna sistema (Hub/Vault); un foglio Checks di prima prende la 
   const righe = post({ codice: 'segreto', azione: 'elencoControlli' }).righe;
   assert.deepEqual(righe.map((x) => [x.idControllo, x.sistema]), [['h0', ''], ['v1', 'Vault']]);
 });
+
+// ---------- reset di Statistics ----------
+const azzera = (post, sistema, password = 'admin-prova') => post({ codice: 'segreto', azione: 'azzeraControlli', dati: { password, sistema } });
+const semplice = (righe) => JSON.parse(JSON.stringify(righe)); // le righe nate nello script vengono da un altro contesto
+const conControlli = (stub = {}) => {
+  const b = carica({ proprieta: BASE, adesso: '2026-12-30T10:00:00.000Z', ...stub });
+  [['h1', 'Hub'], ['v1', 'Vault'], ['h0', ''], ['h2', 'Hub']].forEach(([id, sistema]) => b.post({ codice: 'segreto', azione: 'salvaControllo', dati: controllo(id, { sistema, venue: '@Stadio' }) }));
+  return { ...b, restano: () => b.post({ codice: 'segreto', azione: 'elencoControlli' }).righe.map((r) => r.idControllo) };
+};
+
+test('reset: Hub (con i controlli di prima del Vault), Vault o tutti passano nel foglio Checks archive', () => {
+  const b = conControlli();
+  const prima = semplice(b.fogli.Checks);
+  assert.deepEqual(azzera(b.post, 'Hub'), { ok: true, archiviati: 3 });
+  assert.deepEqual(b.restano(), ['v1']);
+  // la riga che resta e quelle archiviate sono scritte come prima: date e testi con l'apostrofo
+  assert.deepEqual(semplice(b.fogli.Checks), [prima[0], prima[2]]);
+  assert.deepEqual(semplice(b.fogli['Checks archive']), [['archiviatoIl', ...prima[0]], ...[1, 3, 4].map((i) => ["'2026-12-30T10:00:00.000Z", ...prima[i]])]);
+  assert.deepEqual(azzera(b.post, 'Vault'), { ok: true, archiviati: 1 });
+  assert.deepEqual(b.restano(), []);
+  assert.equal(b.fogli['Checks archive'].length, 5);
+
+  const tutti = conControlli();
+  assert.deepEqual(azzera(tutti.post, 'Both'), { ok: true, archiviati: 4 });
+  assert.deepEqual([tutti.restano(), tutti.fogli.Checks.length, tutti.fogli['Checks archive'].length], [[], 1, 5]);
+});
+
+test('reset: dopo si salva di nuovo; niente da azzerare non è un errore e non crea l\'archivio', () => {
+  const b = conControlli();
+  azzera(b.post, 'Both');
+  b.post({ codice: 'segreto', azione: 'salvaControllo', dati: controllo('n1', { sistema: 'Hub' }) });
+  assert.deepEqual(b.restano(), ['n1']);
+  const vuoto = carica({ proprieta: BASE });
+  assert.deepEqual(azzera(vuoto.post, 'Hub'), { ok: true, archiviati: 0 });
+  assert.equal(vuoto.fogli['Checks archive'], undefined);
+});
+
+test('reset: serve la password admin, e un sistema conosciuto; altrimenti non cambia niente', () => {
+  const b = conControlli();
+  const prima = JSON.stringify(b.fogli);
+  assert.deepEqual(azzera(b.post, 'Hub', 'sbagliata'), { ok: false, errore: 'wrong admin password' });
+  assert.deepEqual(azzera(b.post, 'Hub', ''), { ok: false, errore: 'wrong admin password' });
+  assert.deepEqual(azzera(b.post, 'Altro'), { ok: false, errore: 'unknown system' });
+  assert.deepEqual(azzera(b.post, undefined), { ok: false, errore: 'unknown system' });
+  assert.equal(JSON.stringify(b.fogli), prima);
+});
+
+test('reset: archivio senza più righe libere → si allunga; se la copia non riesce, i controlli restano al loro posto', () => {
+  const pieno = conControlli({ righeMassime: { 'Checks archive': 2 } });
+  assert.deepEqual(azzera(pieno.post, 'Both'), { ok: true, archiviati: 4 });
+  assert.equal(pieno.fogli['Checks archive'].length, 5);
+  const guasto = conControlli({ guastoFlush: 'Service Spreadsheets failed' });
+  assert.equal(azzera(guasto.post, 'Both').ok, false);
+  assert.deepEqual(guasto.restano(), ['h1', 'v1', 'h0', 'h2']);
+});
+
+test('reset: una colonna aggiunta a mano nel foglio segue la sua riga', () => {
+  const b = conControlli();
+  b.fogli.Checks.forEach((r, i) => r.push(i ? 'nota ' + r[0] : 'Note'));
+  azzera(b.post, 'Hub');
+  assert.deepEqual(b.fogli.Checks.map((r) => r.at(-1)), ['Note', 'nota v1']);
+  assert.deepEqual(b.fogli['Checks archive'].map((r) => r.at(-1)), ['Note', 'nota h1', 'nota h0', 'nota h2']);
+});

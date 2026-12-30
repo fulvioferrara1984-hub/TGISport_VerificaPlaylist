@@ -44,12 +44,12 @@ test('visual check: scheda, pannello e script nella pagina', () => {
   assert.ok(HTML.includes('id="revisione"'));
   assert.ok(HTML.indexOf('app/revisione.js') > HTML.indexOf('app/report.js'));
   assert.ok(HTML.indexOf('app/revisione-ui.js') < HTML.indexOf('app/check.js'));
-  assert.equal(/\?v=(?!34")/.test(HTML), false, 'versione diversa da 34');
+  assert.equal(/\?v=(?!35")/.test(HTML), false, 'versione diversa da 35');
 });
 
 test('grafica della Piattaforma: tema applicato nel <head> prima del CSS', () => {
   const testa = HTML.slice(0, HTML.indexOf('</head>'));
-  assert.ok(testa.includes('<script src="app/tema.js?v=34"></script>'), 'tema.js nel head');
+  assert.ok(testa.includes('<script src="app/tema.js?v=35"></script>'), 'tema.js nel head');
   assert.ok(testa.indexOf('app/tema.js') < testa.indexOf('app/stile.css'), 'tema.js prima del CSS');
 });
 
@@ -136,9 +136,20 @@ test('controlli non salvati: avviso fuori dai risultati, che si nascondono con l
 });
 
 test('Approve project: moduli dopo quelli che usano e prima di check.js', () => {
-  const dove = (nome) => HTML.indexOf(`app/${nome}.js?v=34`);
+  const dove = (nome) => HTML.indexOf(`app/${nome}.js?v=35`);
   ['approvazione', 'finestra-piattaforma'].forEach((nome) => {
     ['report', 'revisione', 'passaggio'].forEach((prima) => assert.ok(dove(nome) > dove(prima) && dove(prima) > 0, `${nome} dopo ${prima}`));
     assert.ok(dove(nome) < dove('check'), `${nome} prima di check`);
   });
+});
+
+test('Reset statistics: in fondo a Statistics, nascosto finché le statistiche non arrivano, con scelta, password e conferma', () => {
+  const inizio = HTML.indexOf('<section class="scheda" id="stat-reset" hidden>'), fine = HTML.indexOf('id="vista-settings"');
+  assert.ok(inizio > HTML.indexOf('id="stat-tabella"') && inizio < fine);
+  const riquadro = HTML.slice(inizio, fine);
+  ['hub', 'vault', 'both'].forEach((n) => assert.match(riquadro, new RegExp(`<input type="radio" name="reset-sistema" id="reset-${n}">\\s*<span id="reset-${n}-testo">`)));
+  assert.match(riquadro, /<input type="password" id="reset-password" autocomplete="off">/);
+  assert.match(riquadro, /<div id="reset-conferma" hidden>/);
+  ['reset-apri', 'reset-domanda', 'reset-si', 'reset-no', 'reset-messaggio'].forEach((id) => assert.ok(riquadro.includes(`id="${id}"`), id));
+  assert.ok(HTML.indexOf('app/reset-statistiche.js') > 0 && HTML.indexOf('app/reset-statistiche.js') < HTML.indexOf('app/statistiche.js'));
 });

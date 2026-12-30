@@ -65,6 +65,9 @@
     const PC = radice.PC;
     const $ = (id) => document.getElementById(id);
     let righe = null;
+    // il reset sposta anche centinaia di righe: allo script serve più tempo del solito
+    const reset = PC.resetStatistiche.interfaccia({ document, ricarica: () => carica(),
+      chiama: (azione, dati) => PC.servizio.chiama(PC.app.regole.servizio, azione, dati, undefined, 60000) });
 
     const filtri = () => ({ sistema: $('stat-sistema').value, da: $('stat-da').value, a: $('stat-a').value, squadra: $('stat-squadra').value, partita: $('stat-partita').value.trim(), soloPrimo: $('stat-primo').checked });
 
@@ -111,6 +114,7 @@
       righe = r.righe || [];
       $('stat-stato').hidden = true;
       disegna();
+      reset.mostra(righe);
     }
 
     ['stat-sistema', 'stat-da', 'stat-a', 'stat-squadra', 'stat-partita', 'stat-primo'].forEach((id) => $(id).addEventListener('input', disegna));

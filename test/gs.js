@@ -6,15 +6,21 @@ const crypto = require('node:crypto');
 
 const CODICE = fs.readFileSync(path.join(__dirname, '../backend/Codice.gs'), 'utf8');
 
-// Foglio di calcolo finto: { nome: [[riga], …] }
-function foglioFinto(fogli) {
+// Foglio di calcolo finto: { nome: [[riga], …] }. Come quello vero, le righe vuote in fondo non contano e scrivere oltre l'ultima riga del foglio è un errore.
+function foglioFinto(fogli, righeMassime) {
+  const massime = (nome) => (righeMassime[nome] ??= 1000);
+  const togliVuote = (nome) => { while (fogli[nome].length && fogli[nome].at(-1).every((v) => v === '')) fogli[nome].pop(); };
   const foglio = (nome) => ({
+    getMaxRows: () => massime(nome),
+    insertRowsAfter: (dopo, quante) => { righeMassime[nome] = massime(nome) + quante; },
     getName: () => nome,
     getDataRange: () => ({ getValues: () => fogli[nome].map((r) => r.slice()) }),
     getLastRow: () => fogli[nome].length,
     appendRow: (r) => { fogli[nome].push(r.slice()); },
     getRange: (riga, col, nRighe = 1, nCol = 1) => ({
-      setValues: (v) => { for (let i = 0; i < nRighe; i++) { fogli[nome][riga - 1 + i] = fogli[nome][riga - 1 + i] || []; for (let c = 0; c < nCol; c++) fogli[nome][riga - 1 + i][col - 1 + c] = v[i][c]; } },
+      setValues: (v) => { if (riga - 1 + nRighe > massime(nome)) throw new Error('The coordinates of the range are outside the dimensions of the sheet.');
+        if (v.length !== nRighe || v.some((r) => r.length !== nCol)) throw new Error('The number of rows or columns in the data does not match the range.');
+        for (let i = 0; i < nRighe; i++) { fogli[nome][riga - 1 + i] = fogli[nome][riga - 1 + i] || []; for (let c = 0; c < nCol; c++) fogli[nome][riga - 1 + i][col - 1 + c] = v[i][c]; } togliVuote(nome); },
     }),
     clearContents: () => { fogli[nome].length = 0; },
     deleteRow: (n) => { fogli[nome].splice(n - 1, 1); },
@@ -27,10 +33,11 @@ function foglioFinto(fogli) {
 }
 
 // stub: { proprieta: {}, fogli: {}, adesso: Date, occupato: il blocco dello script non si ottiene,
-//         senzaFoglio: script non collegato a un foglio, guastoFoglio: messaggio dell'errore di SpreadsheetApp }
+//         righeMassime: { nome: righe del foglio }, senzaFoglio: script non collegato a un foglio, guastoFoglio: messaggio dell'errore di SpreadsheetApp }
 function carica(stub = {}) {
   const prop = new Map(Object.entries(stub.proprieta || {}));
   const fogli = stub.fogli || {};
+  const righeMassime = { ...stub.righeMassime };
   const email = [];
   const blocco = []; // 'wait' / 'release', in ordine
   const scritturePropieta = []; // chiavi scritte con setProperties in una sola volta
@@ -47,9 +54,10 @@ function carica(stub = {}) {
       }),
     },
     SpreadsheetApp: {
+      flush: () => { if (stub.guastoFlush) throw new Error(stub.guastoFlush); },
       getActiveSpreadsheet: () => {
         if (stub.guastoFoglio) throw new Error(stub.guastoFoglio);
-        return stub.senzaFoglio ? null : foglioFinto(fogli);
+        return stub.senzaFoglio ? null : foglioFinto(fogli, righeMassime);
       },
     },
     MailApp: { sendEmail: (m) => { email.push(m); } },

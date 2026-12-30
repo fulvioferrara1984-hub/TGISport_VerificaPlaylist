@@ -4,26 +4,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { nodo, pulsanti } = require('./pagina-finta.js');
 
 const APP = path.join(__dirname, '..', 'app');
 const attesa = (ms = 5) => new Promise((ok) => setTimeout(ok, ms));
-
-// solo quello che check.js usa di un elemento; textContent mette insieme i figli, come nel browser
-function nodo() {
-  let testo = '', figli = [];
-  const n = {
-    hidden: false, disabled: false, value: '', className: '', dataset: {}, ascolti: {}, tBodies: [{ replaceChildren() {} }],
-    classList: { add() {}, remove() {}, toggle() {} },
-    get textContent() { return testo + figli.map((f) => f.textContent).join(''); },
-    set textContent(t) { testo = String(t); figli = []; },
-    get figli() { return figli; },
-    setAttribute() {}, focus() {}, querySelectorAll: () => [], querySelector: () => nodo(),
-    appendChild(f) { figli.push(f); }, replaceChildren(...f) { testo = ''; figli = f; },
-    addEventListener(tipo, f) { n.ascolti[tipo] = f; },
-  };
-  return n;
-}
-const pulsanti = (n) => n.figli.flatMap((f) => (f.figli ? [...(f.ascolti.click ? [f] : []), ...pulsanti(f)] : []));
 
 function banco() {
   const elementi = {}, ascolti = {}, chiamate = [];

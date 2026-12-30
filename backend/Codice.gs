@@ -1,5 +1,5 @@
 /**
- * Playlist Check — script Google: storico dei controlli, mail dei refusi/alias confermati, destinatari, alias approvati.
+ * Playlist Check — script Google: storico dei controlli e suo reset, mail dei refusi/alias confermati, destinatari, alias approvati.
  *
  * Va incollato nell'editor Apps Script di un Google Sheet (Estensioni → Apps Script) e pubblicato come
  * applicazione web ("Esegui come: me", "Chi ha accesso: chiunque"). Proprietà dello script:
@@ -59,6 +59,7 @@ function gestisci(r) {
   switch (r.azione) {
     case 'salvaControllo': return salvaControllo(dati);
     case 'elencoControlli': return { ok: true, righe: elencoControlli() };
+    case 'azzeraControlli': return verificaAdmin(p, dati.password) || azzeraControlli(dati.sistema);
     case 'destinatari': return { ok: true, indirizzi: destinatari() };
     case 'salvaDestinatari': return verificaAdmin(p, dati.password) || salvaDestinatari(dati.indirizzi);
     case 'inviaRefusi': return inviaRefusi(p, dati);
@@ -158,6 +159,45 @@ function oggetti(f, campi) {
 
 function elencoControlli() {
   return oggetti(foglio('Checks', CAMPI_CONTROLLO), CAMPI_CONTROLLO);
+}
+
+// ---------- reset di Statistics ----------
+// Una riga letta dal foglio, da riscrivere com'era: getValues non dà l'apostrofo di date e testi, e senza Google Sheets li trasformerebbe.
+function comeScritta(riga) {
+  return riga.map(function (v, i) {
+    if (v instanceof Date) v = v.toISOString();
+    if (typeof v === 'string' && v.charAt(0) === "'") v = v.slice(1);
+    return CAMPI_DATA.indexOf(CAMPI_CONTROLLO[i]) >= 0 && v !== '' ? "'" + v : comeTesto(v);
+  });
+}
+
+// I controlli di Hub, di Vault o tutti (Both) passano da Checks a Checks archive, con la data del reset: Statistics riparte da zero e niente
+// si perde. Prima la copia, poi la pulizia in una scrittura sola: se lo script si ferma in mezzo, una riga può stare in tutti e due i fogli, mai in nessuno.
+function azzeraControlli(sistema) {
+  if (['Hub', 'Vault', 'Both'].indexOf(sistema) < 0) return { ok: false, errore: 'unknown system' };
+  var f = foglio('Checks', CAMPI_CONTROLLO);
+  var valori = f.getDataRange().getValues();
+  var colonna = CAMPI_CONTROLLO.indexOf('sistema');
+  var quando = "'" + new Date().toISOString();
+  var via = [];
+  var restano = [];
+  valori.slice(1).forEach(function (r) {
+    if (sistema === 'Both' || (r[colonna] || 'Hub') === sistema) via.push([quando].concat(comeScritta(r)));
+    else restano.push(comeScritta(r));
+  });
+  if (!via.length) return { ok: true, archiviati: 0 };
+
+  var testa = ['archiviatoIl'].concat(valori[0]);
+  var archivio = foglio('Checks archive', testa);
+  var ultima = archivio.getLastRow();
+  var mancano = ultima + via.length - archivio.getMaxRows();
+  if (mancano > 0) archivio.insertRowsAfter(archivio.getMaxRows(), mancano);
+  archivio.getRange(ultima + 1, 1, via.length, testa.length).setValues(via);
+  SpreadsheetApp.flush();
+
+  while (restano.length < valori.length - 1) restano.push(valori[0].map(function () { return ''; }));
+  f.getRange(2, 1, restano.length, valori[0].length).setValues(restano);
+  return { ok: true, archiviati: via.length };
 }
 
 // ---------- alias ----------

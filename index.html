@@ -7,8 +7,8 @@
   <title>Playlist Check · TGI Sport</title>
   <link rel="icon" type="image/png" href="app/favicon.png">
   <link rel="apple-touch-icon" href="app/favicon-180.png">
-  <script src="app/tema.js?v=34"></script>
-  <link rel="stylesheet" href="app/stile.css?v=34">
+  <script src="app/tema.js?v=35"></script>
+  <link rel="stylesheet" href="app/stile.css?v=35">
 </head>
 <body>
   <!-- Accesso con l'account della Piattaforma TGI Sport (le regole sono cifrate) -->
@@ -157,6 +157,25 @@
         </div>
         <p class="nota" id="stat-vuota" hidden>No checks with these filters.</p>
       </section>
+      <section class="scheda" id="stat-reset" hidden>
+        <h2>Reset statistics</h2>
+        <p class="nota">Start again from zero, for everyone. The checks move to the “Checks archive” tab of the Google Sheet, whatever the filters above; aliases and recipients stay as they are.</p>
+        <div class="reset-scelte" role="radiogroup" aria-label="Checks to reset">
+          <label class="spunta"><input type="radio" name="reset-sistema" id="reset-hub"><span id="reset-hub-testo">Hub</span></label>
+          <label class="spunta"><input type="radio" name="reset-sistema" id="reset-vault"><span id="reset-vault-testo">Vault</span></label>
+          <label class="spunta"><input type="radio" name="reset-sistema" id="reset-both"><span id="reset-both-testo">Both</span></label>
+        </div>
+        <label class="campo reset-password"><span>Admin password</span><input type="password" id="reset-password" autocomplete="off"></label>
+        <button type="button" class="bottone" id="reset-apri">Reset statistics</button>
+        <div id="reset-conferma" hidden>
+          <p class="reset-domanda" id="reset-domanda" role="alert"></p>
+          <div class="bottoni">
+            <button type="button" class="primario" id="reset-si">Yes, reset</button>
+            <button type="button" class="bottone" id="reset-no">Cancel</button>
+          </div>
+        </div>
+        <p class="nota" id="reset-messaggio" role="status" hidden></p>
+      </section>
     </section>
 
     <section class="vista" id="vista-settings" hidden>
@@ -219,34 +238,35 @@
 
   <script src="lib/jszip.min.js"></script>
   <script src="lib/xlsx.full.min.js"></script>
-  <script src="regole/regole.js?v=34"></script>
-  <script src="app/nomi.js?v=34"></script>
-  <script src="app/zone.js?v=34"></script>
-  <script src="app/video.js?v=34"></script>
-  <script src="app/lettura-air.js?v=34"></script>
-  <script src="app/lettura-excel.js?v=34"></script>
-  <script src="app/confronto-virtual.js?v=34"></script>
-  <script src="app/confronto-statici.js?v=34"></script>
-  <script src="app/confronto.js?v=34"></script>
-  <script src="app/lettura-vault.js?v=34"></script>
-  <script src="app/confronto-vault.js?v=34"></script>
-  <script src="app/report.js?v=34"></script>
-  <script src="app/revisione.js?v=34"></script>
-  <script src="app/lettura-automatica.js?v=34"></script>
-  <script src="app/cifratura.js?v=34"></script>
-  <script src="app/regole.js?v=34"></script>
-  <script src="app/archivio.js?v=34"></script>
-  <script src="app/passaggio.js?v=34"></script>
-  <script src="app/accesso.js?v=34"></script>
-  <script src="app/servizio.js?v=34"></script>
-  <script src="app/approvazione.js?v=34"></script>
-  <script src="app/finestra-piattaforma.js?v=34"></script>
-  <script src="app/alias.js?v=34"></script>
-  <script src="app/statistiche.js?v=34"></script>
-  <script src="app/impostazioni.js?v=34"></script>
-  <script src="app/revisione-ui.js?v=34"></script>
-  <script src="app/lettura-automatica-ui.js?v=34"></script>
-  <script src="app/check.js?v=34"></script>
-  <script src="app/app.js?v=34"></script>
+  <script src="regole/regole.js?v=35"></script>
+  <script src="app/nomi.js?v=35"></script>
+  <script src="app/zone.js?v=35"></script>
+  <script src="app/video.js?v=35"></script>
+  <script src="app/lettura-air.js?v=35"></script>
+  <script src="app/lettura-excel.js?v=35"></script>
+  <script src="app/confronto-virtual.js?v=35"></script>
+  <script src="app/confronto-statici.js?v=35"></script>
+  <script src="app/confronto.js?v=35"></script>
+  <script src="app/lettura-vault.js?v=35"></script>
+  <script src="app/confronto-vault.js?v=35"></script>
+  <script src="app/report.js?v=35"></script>
+  <script src="app/revisione.js?v=35"></script>
+  <script src="app/lettura-automatica.js?v=35"></script>
+  <script src="app/cifratura.js?v=35"></script>
+  <script src="app/regole.js?v=35"></script>
+  <script src="app/archivio.js?v=35"></script>
+  <script src="app/passaggio.js?v=35"></script>
+  <script src="app/accesso.js?v=35"></script>
+  <script src="app/servizio.js?v=35"></script>
+  <script src="app/approvazione.js?v=35"></script>
+  <script src="app/finestra-piattaforma.js?v=35"></script>
+  <script src="app/alias.js?v=35"></script>
+  <script src="app/reset-statistiche.js?v=35"></script>
+  <script src="app/statistiche.js?v=35"></script>
+  <script src="app/impostazioni.js?v=35"></script>
+  <script src="app/revisione-ui.js?v=35"></script>
+  <script src="app/lettura-automatica-ui.js?v=35"></script>
+  <script src="app/check.js?v=35"></script>
+  <script src="app/app.js?v=35"></script>
 </body>
 </html>
