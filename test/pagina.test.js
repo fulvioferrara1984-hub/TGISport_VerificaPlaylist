@@ -44,12 +44,12 @@ test('visual check: scheda, pannello e script nella pagina', () => {
   assert.ok(HTML.includes('id="revisione"'));
   assert.ok(HTML.indexOf('app/revisione.js') > HTML.indexOf('app/report.js'));
   assert.ok(HTML.indexOf('app/revisione-ui.js') < HTML.indexOf('app/check.js'));
-  assert.equal(/\?v=(?!33")/.test(HTML), false, 'versione diversa da 33');
+  assert.equal(/\?v=(?!34")/.test(HTML), false, 'versione diversa da 34');
 });
 
 test('grafica della Piattaforma: tema applicato nel <head> prima del CSS', () => {
   const testa = HTML.slice(0, HTML.indexOf('</head>'));
-  assert.ok(testa.includes('<script src="app/tema.js?v=33"></script>'), 'tema.js nel head');
+  assert.ok(testa.includes('<script src="app/tema.js?v=34"></script>'), 'tema.js nel head');
   assert.ok(testa.indexOf('app/tema.js') < testa.indexOf('app/stile.css'), 'tema.js prima del CSS');
 });
 
@@ -117,4 +117,23 @@ test('accesso con l\'account della piattaforma: niente password né Sign out, il
 
 test('la Content-Security-Policy non cambia con il passaggio dalla piattaforma', () => {
   assert.equal(/content="([^"]+)">/.exec(HTML.slice(HTML.indexOf('Content-Security-Policy')))[1], CSP_ATTESA);
+});
+
+test('Approve project: riquadro fra visual check e risultati, pulsanti spenti finché check.js non li accende', () => {
+  const inizio = HTML.indexOf('id="check-approva"'), risultati = HTML.indexOf('<h2>Results</h2>');
+  assert.ok(inizio > HTML.indexOf('id="check-visivo"') && inizio < risultati);
+  const riquadro = HTML.slice(inizio, risultati);
+  assert.match(riquadro, /<h2>Approve project<\/h2>/);
+  assert.match(riquadro, /<button type="button" class="bottone primario" id="btn-approva" disabled>Approve project<\/button>/);
+  assert.match(riquadro, /<button type="button" class="bottone" id="btn-salta" disabled>Skip platform validation<\/button>/);
+  assert.match(riquadro, /<p [^>]*id="approva-esito" role="status"><\/p>/);
+  ['approva-testo', 'approva-avviso'].forEach((id) => assert.ok(riquadro.includes(`id="${id}"`), id));
+});
+
+test('Approve project: moduli dopo quelli che usano e prima di check.js', () => {
+  const dove = (nome) => HTML.indexOf(`app/${nome}.js?v=34`);
+  ['approvazione', 'finestra-piattaforma'].forEach((nome) => {
+    ['report', 'revisione', 'passaggio'].forEach((prima) => assert.ok(dove(nome) > dove(prima) && dove(prima) > 0, `${nome} dopo ${prima}`));
+    assert.ok(dove(nome) < dove('check'), `${nome} prima di check`);
+  });
 });

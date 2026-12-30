@@ -1,10 +1,10 @@
-/* Playlist Check — scheda Check: caricamento dei due file, controllo, conferme e report. */
+/* Playlist Check — scheda Check: caricamento dei due file, controllo, conferme, approvazione del progetto e report. */
 (function (PC) {
   'use strict';
 
   const $ = (id) => document.getElementById(id);
   const stato = { excel: null, air: null }; // { file, dati (modello letto) }
-  let ultimo = null; // { idControllo, risultatoOriginale, risultato, nomiFile, risposte: Map, coppie }
+  let ultimo = null; // { idControllo, risultatoOriginale, risultato, nomiFile, risposte: Map, coppie } e i campi di approvazione.js
   // Dopo un controllo concluso la coppia è chiusa: il file successivo ne apre una nuova, così un file nuovo
   // non viene mai confrontato con quello della partita precedente.
   let coppiaChiusa = false;
@@ -37,6 +37,7 @@
 
   // Svuota le due aree e i risultati: si riparte con una coppia nuova.
   function nuovoControllo() {
+    chiudiFinestra();
     stato.excel = null;
     stato.air = null;
     ['excel', 'air'].forEach((tipo) => { mostraFile(tipo, testoIniziale[tipo]); erroreFile(tipo, ''); });
@@ -72,6 +73,7 @@
     // alias approvati in Settings, riletti mentre si leggono i file (al massimo 5 secondi; se lo script non risponde restano quelli di prima)
     const aliasAggiornati = PC.alias.aggiorna(PC.app.regole.servizio);
     // i risultati sullo schermo valgono per la coppia precedente: via finché il nuovo controllo non è finito
+    chiudiFinestra();
     PC.revisioneUi.chiudi();
     PC.letturaAutomaticaUi.ferma();
     $('check-risultati').hidden = true;
@@ -134,7 +136,7 @@
         disegna();
         // lettura automatica del marchio in sottofondo: aggiorna solo la scheda del visual check e il pannello aperto
         const questo = ultimo;
-        if (questo.schermate.length) PC.letturaAutomaticaUi.avvia(questo, () => PC.revisioneUi.aggiornaLettura(questo));
+        if (questo.schermate.length) PC.letturaAutomaticaUi.avvia(questo, () => { PC.revisioneUi.aggiornaLettura(questo); if (questo === ultimo) disegnaApprova(); });
         document.dispatchEvent(new CustomEvent('pc:controllo-finito', { detail: ultimo }));
         if (!ultimo.coppie.length) document.dispatchEvent(new CustomEvent('pc:risposte-complete', { detail: ultimo }));
       } catch (e) {
@@ -158,7 +160,7 @@
   }
 
   function disegnaBanner() {
-    const e = PC.report.esito(ultimo.risultato.esiti);
+    const e = PC.approvazione.banner(ultimo);
     const b = $('check-banner');
     b.className = 'banner ' + e.colore;
     b.textContent = e.testo;
@@ -185,12 +187,16 @@
     }));
   }
 
-  // esiti sullo schermo e nel report: quelli del controllo dopo le conferme, più gli errori del visual check
+  // esiti sullo schermo e nel report: quelli del controllo dopo le conferme, più gli errori del visual check.
+  // La finestra della piattaforma ha i dati di prima: si chiude. Se l'approvazione cade, in Statistics tornano i numeri veri.
   function ricalcola() {
+    chiudiFinestra();
+    const caduta = PC.approvazione.controlla(ultimo);
     const originali = ultimo.risultatoOriginale.esiti;
     ultimo.risultato = { ...ultimo.risultatoOriginale,
       esiti: PC.report.applicaRisposte(originali, ultimo.risposte).concat(PC.revisione.esitiVisivi(ultimo.schermate, ultimo.risposteVisive)) };
     disegna();
+    if (caduta) salvaStorico();
   }
 
   function rispondi(chiave, risposta) {
@@ -245,12 +251,50 @@
     PC.revisioneUi.segnaScheda(box, ultimo);
   }
 
+  // ---------- approvazione del progetto (regole in approvazione.js, finestra della piattaforma in finestra-piattaforma.js) ----------
+  let finestra = 'chiusa'; // 'chiusa' | 'aperta' | 'bloccata' | 'locale'
+  const piattaforma = PC.finestraPiattaforma.crea(window, {
+    suEsito: ({ esito, partita }) => approvato(esito === 'approvata' ? { tipo: 'piattaforma', partita } : { tipo: 'skip' }),
+    suChiusa: () => { finestra = 'chiusa'; if (ultimo) disegnaApprova(); },
+  });
+
+  function chiudiFinestra() {
+    piattaforma.chiudi();
+    finestra = 'chiusa';
+  }
+
+  function disegnaApprova() {
+    const v = PC.approvazione.vista(ultimo, finestra);
+    $('btn-approva').disabled = !v.attivi;
+    $('btn-salta').disabled = !v.attivi;
+    [['approva-testo', v.testo], ['approva-avviso', v.avviso]].forEach(([id, t]) => { $(id).textContent = t; $(id).hidden = !t; });
+    $('approva-esito').textContent = v.esito;
+    $('approva-esito').className = 'nota' + (v.tipoEsito ? ' ' + v.tipoEsito : '');
+  }
+
+  function approva() {
+    if (piattaforma.aperta()) { piattaforma.davanti(); return; }
+    const base = PC.approvazione.indirizzo(location, TGIPassaggio.crea('playlist').aMano());
+    if (!base) finestra = 'locale';
+    else finestra = piattaforma.apri(base, ultimo.idControllo, PC.approvazione.daMandare(ultimo)) ? 'aperta' : 'bloccata';
+    disegnaApprova();
+  }
+
+  function approvato(come) {
+    chiudiFinestra();
+    PC.approvazione.approva(ultimo, come);
+    disegnaBanner();
+    disegnaApprova();
+    salvaStorico();
+  }
+
   function disegna() {
     $('check-risultati').hidden = false;
     disegnaRiepilogo();
     disegnaBanner();
     disegnaConferme();
     disegnaVisivo();
+    disegnaApprova();
     disegnaTabella();
     disegnaVarianti();
   }
@@ -280,16 +324,19 @@
 
   const PARTITE_DIVERSE = 'Excel and package seem to be different matches';
 
-  async function salvaStorico() {
-    const questo = ultimo;
-    if (!PC.report.coppiaGiusta(questo.risultatoOriginale)) {
-      messaggioServizio('check-storico', `Not saved to Statistics: ${PARTITE_DIVERSE}.`, 'male');
+  // In fila, uno alla volta: il salvataggio di fine controllo, se arrivasse dopo quello dell'approvazione, rimetterebbe gli errori.
+  // La riga si calcola quando tocca a lei e parte anche se intanto è arrivata un'altra coppia; i messaggi sono solo per quella sullo schermo.
+  const inFila = PC.approvazione.fila();
+
+  async function salvaStorico(questo = ultimo) {
+    const mostra = (...m) => { if (questo === ultimo) messaggioServizio('check-storico', ...m); };
+    if (!PC.approvazione.vaInStorico(questo)) {
+      mostra(`Not saved to Statistics: ${PARTITE_DIVERSE}.`, 'male');
       return;
     }
-    const r = await PC.servizio.chiama(PC.app.regole.servizio, 'salvaControllo', PC.report.rigaControllo(questo));
-    if (questo !== ultimo) return;
-    if (r.ok) messaggioServizio('check-storico', '');
-    else messaggioServizio('check-storico', `Couldn't save statistics: ${motivo(r)}.`, 'male', salvaStorico);
+    const r = await inFila(() => PC.servizio.chiama(PC.app.regole.servizio, 'salvaControllo', PC.report.rigaControllo(questo)));
+    if (r.ok) mostra('');
+    else mostra(`Couldn't save statistics: ${motivo(r)}.`, 'male', () => salvaStorico(questo));
   }
 
   // Coppie confermate → foglio Aliases dello script come proposte, da rendere ufficiali in Settings (una volta per controllo).
@@ -362,9 +409,11 @@
     $('filtro-tipo').addEventListener('change', disegnaTabella);
     $('btn-scarica').addEventListener('click', scarica);
     $('btn-nuovo').addEventListener('click', nuovoControllo);
+    $('btn-approva').addEventListener('click', approva);
+    $('btn-salta').addEventListener('click', () => approvato({ tipo: 'skip' }));
     document.addEventListener('pc:controllo-finito', () => { messaggioServizio('check-invio', ''); messaggioServizio('check-alias', ''); salvaStorico(); });
     // senza coppie da confermare lo storico è già stato salvato a fine controllo: si aggiorna solo dopo le risposte
-    document.addEventListener('pc:risposte-complete', async () => { if (!ultimo.coppie.length) return; proponiAlias(); await inviaMail(); salvaStorico(); });
+    document.addEventListener('pc:risposte-complete', async () => { const questo = ultimo; if (!questo.coppie.length) return; proponiAlias(); await inviaMail(); salvaStorico(questo); });
   }
 
   PC.check = { carica, ultimo: null };
