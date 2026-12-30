@@ -44,12 +44,12 @@ test('visual check: scheda, pannello e script nella pagina', () => {
   assert.ok(HTML.includes('id="revisione"'));
   assert.ok(HTML.indexOf('app/revisione.js') > HTML.indexOf('app/report.js'));
   assert.ok(HTML.indexOf('app/revisione-ui.js') < HTML.indexOf('app/check.js'));
-  assert.equal(/\?v=(?!35")/.test(HTML), false, 'versione diversa da 35');
+  assert.equal(/\?v=(?!36")/.test(HTML), false, 'versione diversa da 36');
 });
 
 test('grafica della Piattaforma: tema applicato nel <head> prima del CSS', () => {
   const testa = HTML.slice(0, HTML.indexOf('</head>'));
-  assert.ok(testa.includes('<script src="app/tema.js?v=35"></script>'), 'tema.js nel head');
+  assert.ok(testa.includes('<script src="app/tema.js?v=36"></script>'), 'tema.js nel head');
   assert.ok(testa.indexOf('app/tema.js') < testa.indexOf('app/stile.css'), 'tema.js prima del CSS');
 });
 
@@ -136,7 +136,7 @@ test('controlli non salvati: avviso fuori dai risultati, che si nascondono con l
 });
 
 test('Approve project: moduli dopo quelli che usano e prima di check.js', () => {
-  const dove = (nome) => HTML.indexOf(`app/${nome}.js?v=35`);
+  const dove = (nome) => HTML.indexOf(`app/${nome}.js?v=36`);
   ['approvazione', 'finestra-piattaforma'].forEach((nome) => {
     ['report', 'revisione', 'passaggio'].forEach((prima) => assert.ok(dove(nome) > dove(prima) && dove(prima) > 0, `${nome} dopo ${prima}`));
     assert.ok(dove(nome) < dove('check'), `${nome} prima di check`);
@@ -152,4 +152,20 @@ test('Reset statistics: in fondo a Statistics, nascosto finché le statistiche n
   assert.match(riquadro, /<div id="reset-conferma" hidden>/);
   ['reset-apri', 'reset-domanda', 'reset-si', 'reset-no', 'reset-messaggio'].forEach((id) => assert.ok(riquadro.includes(`id="${id}"`), id));
   assert.ok(HTML.indexOf('app/reset-statistiche.js') > 0 && HTML.indexOf('app/reset-statistiche.js') < HTML.indexOf('app/statistiche.js'));
+});
+
+test('Check: prima l\'esito, poi il riassunto', () => {
+  const dove = ['id="check-banner"', 'id="check-storico"', 'id="check-riepilogo"', 'id="check-conferme"'].map((x) => HTML.indexOf(x));
+  assert.ok(dove.every((n, i) => n > (i ? dove[i - 1] : 0)), dove.join(' '));
+});
+
+test('Check: i due file si scelgono anche con la tastiera (campo presente, non nascosto)', () => {
+  const campi = HTML.match(/<input type="file"[^>]*>/g) || [];
+  assert.equal(campi.length, 2);
+  campi.forEach((c) => { assert.match(c, /class="carica-scelta"/); assert.equal(/\shidden/.test(c), false); });
+});
+
+test('Results: l\'ordine delle colonne è quello che il telefono etichetta (Expected la settima, Found l\'ottava)', () => {
+  const testa = /id="check-tabella">\s*<thead><tr>(.*?)<\/tr>/s.exec(HTML)[1].match(/<th[^>]*>([^<]*)/g).map((t) => t.replace(/<[^>]*>/, ''));
+  assert.deepEqual([testa[3], testa[6], testa[7], testa.length], ['ID', 'Expected', 'Found', 8]);
 });
